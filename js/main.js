@@ -1,1 +1,1 @@
-// JavaScript entry point. Add application modules here as the project grows.
+// UI entry point; gameplay logic is intentionally not implemented.

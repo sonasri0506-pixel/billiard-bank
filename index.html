@@ -3,18 +3,109 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="description" content="Billiards Bank project starter">
-    <title>Billiards Bank</title>
+    <meta name="description" content="Billiards Bank game screen">
+    <meta name="theme-color" content="#101b19">
+    <title>Billiards Bank — 8-Ball</title>
     <link rel="stylesheet" href="./css/styles.css">
     <script type="module" src="./js/main.js"></script>
   </head>
   <body>
-    <header class="site-header">
-      <a class="site-title" href="./">Billiards Bank</a>
+    <header class="topbar">
+      <a class="brand" href="./" aria-label="Billiards Bank home">
+        <span class="brand-mark" aria-hidden="true">B</span>
+        <span>Billiards <span class="brand-accent">Bank</span></span>
+      </a>
+      <div class="table-label">
+        <span class="eyebrow">PRIVATE TABLE</span>
+        <span class="table-number">TABLE 01</span>
+      </div>
+      <button class="icon-button" type="button" disabled aria-label="Settings coming soon" title="Coming soon">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Z"></path>
+          <path d="m19.4 15 .1.1a1.7 1.7 0 0 1-2.4 2.4l-.1-.1a1.7 1.7 0 0 0-2.9 1.2v.2a1.7 1.7 0 0 1-3.4 0v-.2a1.7 1.7 0 0 0-2.9-1.2l-.1.1a1.7 1.7 0 0 1-2.4-2.4l.1-.1a1.7 1.7 0 0 0-1.2-2.9H4a1.7 1.7 0 0 1 0-3.4h.2a1.7 1.7 0 0 0 1.2-2.9l-.1-.1a1.7 1.7 0 0 1 2.4-2.4l.1.1a1.7 1.7 0 0 0 2.9-1.2V2a1.7 1.7 0 0 1 3.4 0v.2a1.7 1.7 0 0 0 2.9 1.2l.1-.1a1.7 1.7 0 0 1 2.4 2.4l-.1.1a1.7 1.7 0 0 0 1.2 2.9h.2a1.7 1.7 0 0 1 0 3.4h-.2a1.7 1.7 0 0 0-1.2 2.9Z"></path>
+        </svg>
+      </button>
     </header>
-    <main class="page-content">
-      <h1>Welcome to Billiards Bank</h1>
-      <p>The project is ready for the next step.</p>
+
+    <main class="game-screen" id="game-screen">
+      <section class="match-heading" aria-labelledby="match-title">
+        <div>
+          <p class="eyebrow">THE BREAK ROOM</p>
+          <h1 id="match-title">8-Ball <span class="mode-tag">CASUAL</span></h1>
+        </div>
+        <div class="match-status">
+          <span class="status-dot" aria-hidden="true"></span>
+          <span>Waiting for players</span>
+        </div>
+      </section>
+
+      <section class="scoreboard" aria-label="Match HUD">
+        <article class="player-card player-card--you">
+          <div class="player-identity">
+            <span class="player-avatar" aria-hidden="true">Y</span>
+            <span class="player-details">
+              <span class="eyebrow">PLAYER 1</span>
+              <span class="player-name">You</span>
+            </span>
+          </div>
+          <div class="player-score">
+            <span class="eyebrow">SCORE</span>
+            <span class="score-value">00</span>
+          </div>
+        </article>
+
+        <div class="versus" aria-label="versus">VS</div>
+
+        <article class="player-card">
+          <div class="player-identity">
+            <span class="player-avatar player-avatar--opponent" aria-hidden="true">?</span>
+            <span class="player-details">
+              <span class="eyebrow">PLAYER 2</span>
+              <span class="player-name">Opponent</span>
+            </span>
+          </div>
+          <div class="player-score">
+            <span class="eyebrow">SCORE</span>
+            <span class="score-value">00</span>
+          </div>
+        </article>
+      </section>
+
+      <section class="table-section" aria-labelledby="table-heading">
+        <div class="section-heading">
+          <h2 id="table-heading">Game table</h2>
+          <span class="table-state">Waiting for match</span>
+        </div>
+        <div class="table-frame">
+          <div class="table-surface">
+            <canvas
+              id="game-canvas"
+              width="1200"
+              height="600"
+              aria-label="Billiards game canvas. Gameplay is not available yet."
+            >
+              Your browser does not support the canvas element.
+            </canvas>
+            <p class="canvas-placeholder">The table is ready for play</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="game-footer" aria-label="Game controls and status">
+        <div class="turn-status">
+          <span class="turn-indicator" aria-hidden="true"></span>
+          <span>
+            <span class="turn-title">Match lobby</span>
+            <span class="turn-description">HUD and controls are placeholders</span>
+          </span>
+        </div>
+        <div class="control-group" aria-label="Gameplay controls">
+          <button class="control-button" type="button" disabled title="Coming soon">Undo</button>
+          <button class="control-button" type="button" disabled title="Coming soon">Reset</button>
+          <button class="control-button control-button--primary" type="button" disabled title="Coming soon">Shoot</button>
+        </div>
+      </section>
+      <p class="screen-note">Game screen preview · Gameplay is not implemented</p>
     </main>
   </body>
 </html>
