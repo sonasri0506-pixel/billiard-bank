@@ -1,4 +1,4 @@
-import { TABLE_HEIGHT, TABLE_WIDTH } from "./game-constants.js";
+import { BALL_STOP_SPEED, TABLE_HEIGHT, TABLE_WIDTH } from "./game-constants.js";
 import { shootCueBall } from "./game-update.js";
 
 export function attachAimControls(canvas, state, elements = {}) {
@@ -22,7 +22,7 @@ export function attachAimControls(canvas, state, elements = {}) {
       powerOutput.textContent = `${percentage}%`;
     }
     if (shootButton) {
-      shootButton.disabled = state.balls.some((ball) => Math.hypot(ball.vx, ball.vy) >= 1);
+      shootButton.disabled = state.balls.some((ball) => Math.hypot(ball.vx, ball.vy) >= BALL_STOP_SPEED);
     }
   }
 

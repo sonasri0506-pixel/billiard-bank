@@ -7,8 +7,14 @@ export const TABLE_CUSHION_EDGE = Object.freeze({
   bottom: 524
 });
 export const BALL_RADIUS = 17;
-export const BALL_FRICTION = 72;
+export const BALL_MASS = 0.17;
+export const BALL_FRICTION = 120;
+export const BALL_STOP_SPEED = 3;
 export const BALL_RESTITUTION = 0.96;
+export const RAIL_RESTITUTION = 0.82;
+export const RAIL_TANGENTIAL_RETENTION = 0.985;
+export const COLLISION_SLOP = 0.01;
+export const COLLISION_CORRECTION = 0.8;
 export const MIN_SHOT_SPEED = 140;
 export const MAX_SHOT_SPEED = 720;
 export const FIXED_TIME_STEP = 1 / 120;

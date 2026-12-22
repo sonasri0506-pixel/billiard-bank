@@ -1,80 +1,108 @@
 import {
   BALL_FRICTION,
   BALL_RESTITUTION,
+  BALL_STOP_SPEED,
+  COLLISION_CORRECTION,
+  COLLISION_SLOP,
   MAX_SHOT_SPEED,
-  MIN_SHOT_SPEED
+  MIN_SHOT_SPEED,
+  RAIL_RESTITUTION,
+  RAIL_TANGENTIAL_RETENTION
 } from "./game-constants.js";
 
-function updateBallMotion(ball, bounds, deltaSeconds) {
+function applyRollingFriction(ball, deltaSeconds) {
   const speed = Math.hypot(ball.vx, ball.vy);
-  if (speed > 0) {
-    const reducedSpeed = Math.max(0, speed - BALL_FRICTION * deltaSeconds);
-    const speedScale = reducedSpeed / speed;
-    ball.vx *= speedScale;
-    ball.vy *= speedScale;
-  }
-
-  if (Math.hypot(ball.vx, ball.vy) < 1) {
+  if (speed <= Math.max(BALL_FRICTION * deltaSeconds, BALL_STOP_SPEED)) {
     ball.vx = 0;
     ball.vy = 0;
+    return;
   }
 
-  ball.x += ball.vx * deltaSeconds;
-  ball.y += ball.vy * deltaSeconds;
+  const reducedSpeed = speed - BALL_FRICTION * deltaSeconds;
+  const speedScale = reducedSpeed / speed;
+  ball.vx *= speedScale;
+  ball.vy *= speedScale;
+}
 
+function reflectFromCushions(ball, bounds) {
   if (ball.x < bounds.left) {
     ball.x = bounds.left;
-    ball.vx = Math.abs(ball.vx) * BALL_RESTITUTION;
+    if (ball.vx < 0) {
+      ball.vx = -ball.vx * RAIL_RESTITUTION;
+      ball.vy *= RAIL_TANGENTIAL_RETENTION;
+    }
   } else if (ball.x > bounds.right) {
     ball.x = bounds.right;
-    ball.vx = -Math.abs(ball.vx) * BALL_RESTITUTION;
+    if (ball.vx > 0) {
+      ball.vx = -ball.vx * RAIL_RESTITUTION;
+      ball.vy *= RAIL_TANGENTIAL_RETENTION;
+    }
   }
 
   if (ball.y < bounds.top) {
     ball.y = bounds.top;
-    ball.vy = Math.abs(ball.vy) * BALL_RESTITUTION;
+    if (ball.vy < 0) {
+      ball.vy = -ball.vy * RAIL_RESTITUTION;
+      ball.vx *= RAIL_TANGENTIAL_RETENTION;
+    }
   } else if (ball.y > bounds.bottom) {
     ball.y = bounds.bottom;
-    ball.vy = -Math.abs(ball.vy) * BALL_RESTITUTION;
+    if (ball.vy > 0) {
+      ball.vy = -ball.vy * RAIL_RESTITUTION;
+      ball.vx *= RAIL_TANGENTIAL_RETENTION;
+    }
   }
 }
 
+function updateBallMotion(ball, bounds, deltaSeconds) {
+  applyRollingFriction(ball, deltaSeconds);
+  ball.x += ball.vx * deltaSeconds;
+  ball.y += ball.vy * deltaSeconds;
+  reflectFromCushions(ball, bounds);
+}
+
 function resolveBallCollisions(balls) {
-  for (let firstIndex = 0; firstIndex < balls.length; firstIndex += 1) {
-    const first = balls[firstIndex];
-    for (let secondIndex = firstIndex + 1; secondIndex < balls.length; secondIndex += 1) {
-      const second = balls[secondIndex];
-      const dx = second.x - first.x;
-      const dy = second.y - first.y;
-      const minimumDistance = first.radius + second.radius;
-      const distanceSquared = dx * dx + dy * dy;
+  for (let pass = 0; pass < 2; pass += 1) {
+    for (let firstIndex = 0; firstIndex < balls.length; firstIndex += 1) {
+      const first = balls[firstIndex];
+      for (let secondIndex = firstIndex + 1; secondIndex < balls.length; secondIndex += 1) {
+        const second = balls[secondIndex];
+        const dx = second.x - first.x;
+        const dy = second.y - first.y;
+        const minimumDistance = first.radius + second.radius;
+        const distanceSquared = dx * dx + dy * dy;
 
-      if (distanceSquared >= minimumDistance * minimumDistance) {
-        continue;
+        if (distanceSquared >= minimumDistance * minimumDistance) {
+          continue;
+        }
+
+        const distance = Math.sqrt(distanceSquared);
+        const normalX = distance === 0 ? 1 : dx / distance;
+        const normalY = distance === 0 ? 0 : dy / distance;
+        const inverseMassFirst = 1 / first.mass;
+        const inverseMassSecond = 1 / second.mass;
+        const inverseMassSum = inverseMassFirst + inverseMassSecond;
+        const overlap = minimumDistance - distance;
+        const correction = Math.max(overlap - COLLISION_SLOP, 0)
+          * COLLISION_CORRECTION / inverseMassSum;
+        first.x -= normalX * correction * inverseMassFirst;
+        first.y -= normalY * correction * inverseMassFirst;
+        second.x += normalX * correction * inverseMassSecond;
+        second.y += normalY * correction * inverseMassSecond;
+
+        const relativeVelocityX = second.vx - first.vx;
+        const relativeVelocityY = second.vy - first.vy;
+        const velocityAlongNormal = relativeVelocityX * normalX + relativeVelocityY * normalY;
+        if (velocityAlongNormal >= 0) {
+          continue;
+        }
+
+        const impulse = -(1 + BALL_RESTITUTION) * velocityAlongNormal / inverseMassSum;
+        first.vx -= impulse * normalX * inverseMassFirst;
+        first.vy -= impulse * normalY * inverseMassFirst;
+        second.vx += impulse * normalX * inverseMassSecond;
+        second.vy += impulse * normalY * inverseMassSecond;
       }
-
-      const distance = Math.sqrt(distanceSquared);
-      const normalX = distance === 0 ? 1 : dx / distance;
-      const normalY = distance === 0 ? 0 : dy / distance;
-      const overlap = minimumDistance - distance;
-      first.x -= normalX * overlap / 2;
-      first.y -= normalY * overlap / 2;
-      second.x += normalX * overlap / 2;
-      second.y += normalY * overlap / 2;
-
-      const relativeVelocityX = second.vx - first.vx;
-      const relativeVelocityY = second.vy - first.vy;
-      const velocityAlongNormal = relativeVelocityX * normalX + relativeVelocityY * normalY;
-
-      if (velocityAlongNormal >= 0) {
-        continue;
-      }
-
-      const impulse = -(1 + BALL_RESTITUTION) * velocityAlongNormal / 2;
-      first.vx -= impulse * normalX;
-      first.vy -= impulse * normalY;
-      second.vx += impulse * normalX;
-      second.vy += impulse * normalY;
     }
   }
 }
@@ -105,7 +133,7 @@ export function shootCueBall(state) {
   if (!Number.isFinite(state.aim.angle)) {
     throw new RangeError("Aim angle must be finite");
   }
-  if (state.balls.some((ball) => Math.hypot(ball.vx, ball.vy) >= 1)) {
+  if (state.balls.some((ball) => Math.hypot(ball.vx, ball.vy) >= BALL_STOP_SPEED)) {
     return false;
   }
   if (state.shot.power === 0) {

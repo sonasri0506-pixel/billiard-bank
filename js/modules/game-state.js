@@ -1,5 +1,6 @@
 import {
   BALL_COLORS,
+  BALL_MASS,
   BALL_RADIUS,
   TABLE_CUSHION_EDGE,
   TABLE_HEIGHT
@@ -24,6 +25,7 @@ export function createInitialGameState() {
     y: centerY,
     vx: 0,
     vy: 0,
+    mass: BALL_MASS,
     radius: BALL_RADIUS,
     color: "#f1eee3",
     striped: false
@@ -38,6 +40,7 @@ export function createInitialGameState() {
         y: centerY + (positionInRow - (row.length - 1) / 2) * spacing,
         vx: 0,
         vy: 0,
+        mass: BALL_MASS,
         radius: BALL_RADIUS,
         color: BALL_COLORS[number],
         striped: number > 8
@@ -49,7 +52,7 @@ export function createInitialGameState() {
     balls,
     aim: { angle: 0 },
     shot: {
-      power: 0.45,
+      power: 0.55,
       lastPower: 0
     },
     elapsedSeconds: 0,

@@ -1,4 +1,5 @@
 import {
+  BALL_STOP_SPEED,
   TABLE_CUSHION_EDGE,
   TABLE_HEIGHT,
   TABLE_WIDTH
@@ -456,7 +457,7 @@ export function renderGame(context, state) {
   context.clearRect(0, 0, TABLE_WIDTH, TABLE_HEIGHT);
   drawTable(context);
   const cueBall = state.balls.find((ball) => ball.number === 0);
-  const ballsMoving = state.balls.some((ball) => Math.hypot(ball.vx, ball.vy) >= 1);
+  const ballsMoving = state.balls.some((ball) => Math.hypot(ball.vx, ball.vy) >= BALL_STOP_SPEED);
   if (cueBall && state.aim && state.shot && !ballsMoving) {
     const direction = {
       x: Math.cos(state.aim.angle),
