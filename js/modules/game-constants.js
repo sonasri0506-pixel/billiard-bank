@@ -9,6 +9,8 @@ export const TABLE_CUSHION_EDGE = Object.freeze({
 export const BALL_RADIUS = 17;
 export const BALL_FRICTION = 72;
 export const BALL_RESTITUTION = 0.96;
+export const MIN_SHOT_SPEED = 140;
+export const MAX_SHOT_SPEED = 720;
 export const FIXED_TIME_STEP = 1 / 120;
 export const MAX_FRAME_DELTA = 0.1;
 

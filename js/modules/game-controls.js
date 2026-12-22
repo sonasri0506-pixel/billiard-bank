@@ -1,6 +1,31 @@
 import { TABLE_HEIGHT, TABLE_WIDTH } from "./game-constants.js";
+import { shootCueBall } from "./game-update.js";
 
-export function attachAimControls(canvas, state) {
+export function attachAimControls(canvas, state, elements = {}) {
+  const { powerInput, powerOutput, shootButton } = elements;
+
+  if (powerInput) {
+    const inputPower = Number(powerInput.value);
+    if (!Number.isFinite(inputPower)) {
+      throw new RangeError("Power control must contain a numeric value");
+    }
+    state.shot.power = Math.max(0, Math.min(1, inputPower / 100));
+  }
+
+  function updatePowerIndicator() {
+    const percentage = Math.round(state.shot.power * 100);
+    if (powerInput) {
+      powerInput.style.setProperty("--power-level", `${percentage}%`);
+    }
+    if (powerOutput) {
+      powerOutput.value = `${percentage}%`;
+      powerOutput.textContent = `${percentage}%`;
+    }
+    if (shootButton) {
+      shootButton.disabled = state.balls.some((ball) => Math.hypot(ball.vx, ball.vy) >= 1);
+    }
+  }
+
   function updateAim(event) {
     const rect = canvas.getBoundingClientRect();
     if (rect.width <= 0 || rect.height <= 0) {
@@ -23,6 +48,43 @@ export function attachAimControls(canvas, state) {
     state.aim.angle = Math.atan2(deltaY, deltaX);
   }
 
+  function handleCanvasShot(event) {
+    if (event.button !== 0) {
+      return;
+    }
+    updateAim(event);
+    shootCueBall(state);
+    updatePowerIndicator();
+    event.preventDefault();
+  }
+
+  function handlePowerInput() {
+    const inputPower = Number(powerInput.value);
+    if (!Number.isFinite(inputPower)) {
+      throw new RangeError("Power control must contain a numeric value");
+    }
+    state.shot.power = Math.max(0, Math.min(1, inputPower / 100));
+    updatePowerIndicator();
+  }
+
+  function handleShootButton() {
+    shootCueBall(state);
+    updatePowerIndicator();
+  }
+
   canvas.addEventListener("pointermove", updateAim);
-  return () => canvas.removeEventListener("pointermove", updateAim);
+  canvas.addEventListener("pointerdown", handleCanvasShot);
+  powerInput?.addEventListener("input", handlePowerInput);
+  shootButton?.addEventListener("click", handleShootButton);
+  updatePowerIndicator();
+
+  return {
+    update: updatePowerIndicator,
+    destroy() {
+      canvas.removeEventListener("pointermove", updateAim);
+      canvas.removeEventListener("pointerdown", handleCanvasShot);
+      powerInput?.removeEventListener("input", handlePowerInput);
+      shootButton?.removeEventListener("click", handleShootButton);
+    }
+  };
 }

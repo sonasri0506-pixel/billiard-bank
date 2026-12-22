@@ -261,9 +261,10 @@ function findAimIntercept(state, cueBall, direction) {
   return { distance, targetBall };
 }
 
-function drawCueStick(context, cueBall, direction) {
-  const tipDistance = cueBall.radius + 5;
-  const buttDistance = 205;
+function drawCueStick(context, cueBall, direction, power) {
+  const pullback = power * 36;
+  const tipDistance = cueBall.radius + 5 + pullback;
+  const buttDistance = 205 + pullback;
   const tip = {
     x: cueBall.x - direction.x * tipDistance,
     y: cueBall.y - direction.y * tipDistance
@@ -455,12 +456,13 @@ export function renderGame(context, state) {
   context.clearRect(0, 0, TABLE_WIDTH, TABLE_HEIGHT);
   drawTable(context);
   const cueBall = state.balls.find((ball) => ball.number === 0);
-  if (cueBall && state.aim) {
+  const ballsMoving = state.balls.some((ball) => Math.hypot(ball.vx, ball.vy) >= 1);
+  if (cueBall && state.aim && state.shot && !ballsMoving) {
     const direction = {
       x: Math.cos(state.aim.angle),
       y: Math.sin(state.aim.angle)
     };
-    drawCueStick(context, cueBall, direction);
+    drawCueStick(context, cueBall, direction, state.shot.power);
     drawAimGuide(context, state, cueBall, direction);
   }
   for (const ball of state.balls) {

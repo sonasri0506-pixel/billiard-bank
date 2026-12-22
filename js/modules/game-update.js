@@ -1,4 +1,9 @@
-import { BALL_FRICTION, BALL_RESTITUTION } from "./game-constants.js";
+import {
+  BALL_FRICTION,
+  BALL_RESTITUTION,
+  MAX_SHOT_SPEED,
+  MIN_SHOT_SPEED
+} from "./game-constants.js";
 
 function updateBallMotion(ball, bounds, deltaSeconds) {
   const speed = Math.hypot(ball.vx, ball.vy);
@@ -87,4 +92,30 @@ export function updateGameState(state, deltaSeconds) {
     updateBallMotion(ball, state.bounds, deltaSeconds);
   }
   resolveBallCollisions(state.balls);
+}
+
+export function shootCueBall(state) {
+  const cueBall = state.balls.find((ball) => ball.number === 0);
+  if (!cueBall) {
+    throw new Error("Cannot shoot without a cue ball");
+  }
+  if (!Number.isFinite(state.shot.power) || state.shot.power < 0 || state.shot.power > 1) {
+    throw new RangeError("Shot power must be between 0 and 1");
+  }
+  if (!Number.isFinite(state.aim.angle)) {
+    throw new RangeError("Aim angle must be finite");
+  }
+  if (state.balls.some((ball) => Math.hypot(ball.vx, ball.vy) >= 1)) {
+    return false;
+  }
+  if (state.shot.power === 0) {
+    return false;
+  }
+
+  const speed = MIN_SHOT_SPEED
+    + (MAX_SHOT_SPEED - MIN_SHOT_SPEED) * Math.pow(state.shot.power, 1.35);
+  cueBall.vx = Math.cos(state.aim.angle) * speed;
+  cueBall.vy = Math.sin(state.aim.angle) * speed;
+  state.shot.lastPower = state.shot.power;
+  return true;
 }

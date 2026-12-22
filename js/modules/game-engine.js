@@ -27,7 +27,7 @@ function resizeCanvas(canvas, context) {
   return true;
 }
 
-export function initializeGame(canvas) {
+export function initializeGame(canvas, controlElements = {}) {
   if (!(canvas instanceof HTMLCanvasElement)) {
     throw new TypeError("initializeGame requires a canvas element");
   }
@@ -38,13 +38,14 @@ export function initializeGame(canvas) {
   }
 
   const state = createInitialGameState();
-  const detachAimControls = attachAimControls(canvas, state);
+  const controls = attachAimControls(canvas, state, controlElements);
   let animationFrameId = 0;
   let lastFrameTime = null;
   let accumulator = 0;
   let running = false;
 
   function renderFrame() {
+    controls.update();
     if (resizeCanvas(canvas, context)) {
       renderGame(context, state);
     }
@@ -91,7 +92,7 @@ export function initializeGame(canvas) {
 
   function destroy() {
     stop();
-    detachAimControls();
+    controls.destroy();
   }
 
   start();

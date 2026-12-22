@@ -1,7 +1,8 @@
 # Billiards Bank
 
 A starter project for the Billiards Bank website, with a modular canvas engine
-foundation. Player input and match rules have not been implemented.
+with mouse aiming and adjustable-power shots. Full 8-ball match rules and
+scoring are not implemented.
 
 ## Project structure
 
@@ -15,6 +16,7 @@ foundation. Player input and match rules have not been implemented.
 ├── js/
 │   ├── modules/
 │   │   ├── game-constants.js
+│   │   ├── game-controls.js
 │   │   ├── game-engine.js
 │   │   ├── game-renderer.js
 │   │   ├── game-state.js
@@ -34,5 +36,5 @@ modules loaded from local files.
 ## Current status
 
 The canvas engine initializes and renders the opening rack with a fixed-step
-update loop and basic ball motion/collision updates. Player input and match
-rules are not implemented yet.
+update loop, ball motion/collision updates, mouse aiming, and adjustable-power
+shots. Full 8-ball rules and scoring are not implemented yet.

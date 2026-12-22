@@ -82,7 +82,8 @@
               id="game-canvas"
               width="1200"
               height="600"
-              aria-label="Billiards table showing the opening rack."
+              tabindex="0"
+              aria-label="Billiards table. Move the pointer to aim and click to shoot at the selected power."
             >
               Your browser does not support the canvas element.
             </canvas>
@@ -94,17 +95,32 @@
         <div class="turn-status">
           <span class="turn-indicator" aria-hidden="true"></span>
           <span>
-            <span class="turn-title">Aim with mouse</span>
-            <span class="turn-description">Move the pointer over the table to line up a shot.</span>
+            <span class="turn-title">Mouse shot controls</span>
+            <span class="turn-description">Adjust power, aim, then click Shoot or the table.</span>
           </span>
+        </div>
+        <div class="power-control">
+          <div class="power-heading">
+            <label class="eyebrow" for="shot-power">SHOT POWER</label>
+            <output id="shot-power-value" for="shot-power">45%</output>
+          </div>
+          <input
+            id="shot-power"
+            type="range"
+            min="10"
+            max="100"
+            step="1"
+            value="45"
+            aria-label="Shot power"
+          >
         </div>
         <div class="control-group" aria-label="Gameplay controls">
           <button class="control-button" type="button" disabled title="Coming soon">Undo</button>
           <button class="control-button" type="button" disabled title="Coming soon">Reset</button>
-          <button class="control-button control-button--primary" type="button" disabled title="Coming soon">Shoot</button>
+          <button class="control-button control-button--primary" id="shoot-button" type="button">Shoot</button>
         </div>
       </section>
-      <p class="screen-note">Aim with the pointer · Shooting is not connected yet</p>
+      <p class="screen-note">Aim with the pointer · Set power and click Shoot or the table</p>
     </main>
   </body>
 </html>
