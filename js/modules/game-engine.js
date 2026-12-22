@@ -4,6 +4,7 @@ import {
   TABLE_HEIGHT,
   TABLE_WIDTH
 } from "./game-constants.js";
+import { attachAimControls } from "./game-controls.js";
 import { renderGame } from "./game-renderer.js";
 import { createInitialGameState } from "./game-state.js";
 import { updateGameState } from "./game-update.js";
@@ -37,6 +38,7 @@ export function initializeGame(canvas) {
   }
 
   const state = createInitialGameState();
+  const detachAimControls = attachAimControls(canvas, state);
   let animationFrameId = 0;
   let lastFrameTime = null;
   let accumulator = 0;
@@ -87,6 +89,11 @@ export function initializeGame(canvas) {
     accumulator = 0;
   }
 
+  function destroy() {
+    stop();
+    detachAimControls();
+  }
+
   start();
-  return { state, start, stop };
+  return { state, start, stop, destroy };
 }

@@ -220,6 +220,143 @@ function drawTable(context) {
   context.restore();
 }
 
+function findAimIntercept(state, cueBall, direction) {
+  const { bounds } = state;
+  const distanceToRail = Math.min(
+    direction.x > 0 ? (bounds.right - cueBall.x) / direction.x : Infinity,
+    direction.x < 0 ? (bounds.left - cueBall.x) / direction.x : Infinity,
+    direction.y > 0 ? (bounds.bottom - cueBall.y) / direction.y : Infinity,
+    direction.y < 0 ? (bounds.top - cueBall.y) / direction.y : Infinity
+  );
+  let distance = Math.min(distanceToRail, 520);
+  let targetBall = null;
+
+  for (const ball of state.balls) {
+    if (ball === cueBall) {
+      continue;
+    }
+
+    const offsetX = ball.x - cueBall.x;
+    const offsetY = ball.y - cueBall.y;
+    const projection = offsetX * direction.x + offsetY * direction.y;
+    if (projection <= 0) {
+      continue;
+    }
+
+    const perpendicularSquared = offsetX * offsetX + offsetY * offsetY - projection * projection;
+    const combinedRadius = cueBall.radius + ball.radius;
+    if (perpendicularSquared >= combinedRadius * combinedRadius) {
+      continue;
+    }
+
+    const collisionDistance = projection - Math.sqrt(
+      combinedRadius * combinedRadius - perpendicularSquared
+    );
+    if (collisionDistance > 0 && collisionDistance < distance) {
+      distance = collisionDistance;
+      targetBall = ball;
+    }
+  }
+
+  return { distance, targetBall };
+}
+
+function drawCueStick(context, cueBall, direction) {
+  const tipDistance = cueBall.radius + 5;
+  const buttDistance = 205;
+  const tip = {
+    x: cueBall.x - direction.x * tipDistance,
+    y: cueBall.y - direction.y * tipDistance
+  };
+  const butt = {
+    x: cueBall.x - direction.x * buttDistance,
+    y: cueBall.y - direction.y * buttDistance
+  };
+  const perpendicular = { x: -direction.y, y: direction.x };
+
+  context.save();
+  context.beginPath();
+  context.moveTo(tip.x + perpendicular.x * 1.7, tip.y + perpendicular.y * 1.7);
+  context.lineTo(butt.x + perpendicular.x * 5.8, butt.y + perpendicular.y * 5.8);
+  context.lineTo(butt.x - perpendicular.x * 5.8, butt.y - perpendicular.y * 5.8);
+  context.lineTo(tip.x - perpendicular.x * 1.7, tip.y - perpendicular.y * 1.7);
+  context.closePath();
+  const cueGradient = context.createLinearGradient(tip.x, tip.y, butt.x, butt.y);
+  cueGradient.addColorStop(0, "#e6d5b0");
+  cueGradient.addColorStop(0.08, "#d5b174");
+  cueGradient.addColorStop(0.56, "#9a6339");
+  cueGradient.addColorStop(0.88, "#38251a");
+  cueGradient.addColorStop(1, "#17120f");
+  context.fillStyle = cueGradient;
+  context.shadowColor = "rgb(0 0 0 / 55%)";
+  context.shadowBlur = 5;
+  context.shadowOffsetY = 3;
+  context.fill();
+  context.shadowColor = "transparent";
+  context.shadowBlur = 0;
+  context.shadowOffsetY = 0;
+
+  const axisX = -direction.x;
+  const axisY = -direction.y;
+  const ferruleEnd = {
+    x: tip.x + axisX * 7,
+    y: tip.y + axisY * 7
+  };
+  context.beginPath();
+  context.moveTo(tip.x + perpendicular.x * 2, tip.y + perpendicular.y * 2);
+  context.lineTo(ferruleEnd.x + perpendicular.x * 2, ferruleEnd.y + perpendicular.y * 2);
+  context.lineTo(ferruleEnd.x - perpendicular.x * 2, ferruleEnd.y - perpendicular.y * 2);
+  context.lineTo(tip.x - perpendicular.x * 2, tip.y - perpendicular.y * 2);
+  context.closePath();
+  context.fillStyle = "#e7e1cf";
+  context.fill();
+
+  context.beginPath();
+  context.moveTo(tip.x + perpendicular.x * 1.7, tip.y + perpendicular.y * 1.7);
+  context.lineTo(butt.x + perpendicular.x * 5.8, butt.y + perpendicular.y * 5.8);
+  context.strokeStyle = "rgb(255 244 214 / 43%)";
+  context.lineWidth = 1;
+  context.stroke();
+  context.restore();
+}
+
+function drawAimGuide(context, state, cueBall, direction) {
+  const intercept = findAimIntercept(state, cueBall, direction);
+  const startDistance = cueBall.radius + 3;
+  const startX = cueBall.x + direction.x * startDistance;
+  const startY = cueBall.y + direction.y * startDistance;
+  const endX = cueBall.x + direction.x * intercept.distance;
+  const endY = cueBall.y + direction.y * intercept.distance;
+
+  if (intercept.distance <= startDistance) {
+    return;
+  }
+
+  context.save();
+  context.beginPath();
+  context.moveTo(startX, startY);
+  context.lineTo(endX, endY);
+  context.setLineDash([8, 7]);
+  context.strokeStyle = "rgb(239 248 229 / 82%)";
+  context.lineWidth = 1.5;
+  context.shadowColor = "rgb(228 255 222 / 55%)";
+  context.shadowBlur = 4;
+  context.stroke();
+  context.shadowColor = "transparent";
+  context.shadowBlur = 0;
+  context.setLineDash([]);
+
+  if (intercept.targetBall) {
+    context.beginPath();
+    context.arc(endX, endY, cueBall.radius, 0, Math.PI * 2);
+    context.setLineDash([4, 4]);
+    context.strokeStyle = "rgb(245 248 229 / 75%)";
+    context.lineWidth = 1;
+    context.stroke();
+  }
+  context.restore();
+}
+
 function drawBall(context, ball) {
   const { radius } = ball;
   context.save();
@@ -317,6 +454,15 @@ function drawBall(context, ball) {
 export function renderGame(context, state) {
   context.clearRect(0, 0, TABLE_WIDTH, TABLE_HEIGHT);
   drawTable(context);
+  const cueBall = state.balls.find((ball) => ball.number === 0);
+  if (cueBall && state.aim) {
+    const direction = {
+      x: Math.cos(state.aim.angle),
+      y: Math.sin(state.aim.angle)
+    };
+    drawCueStick(context, cueBall, direction);
+    drawAimGuide(context, state, cueBall, direction);
+  }
   for (const ball of state.balls) {
     drawBall(context, ball);
   }

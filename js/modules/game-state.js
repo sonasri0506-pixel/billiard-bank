@@ -47,6 +47,7 @@ export function createInitialGameState() {
 
   return {
     balls,
+    aim: { angle: 0 },
     elapsedSeconds: 0,
     bounds: {
       left: TABLE_CUSHION_EDGE.left + BALL_RADIUS,
