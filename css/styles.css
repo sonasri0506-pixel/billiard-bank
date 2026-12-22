@@ -1,0 +1,33 @@
+:root {
+  color-scheme: light;
+  font-family: Arial, sans-serif;
+  color: #18372e;
+  background: #f5f6f2;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  min-width: 320px;
+  min-height: 100vh;
+  margin: 0;
+}
+
+.site-header {
+  padding: 1rem 2rem;
+  background: #18372e;
+}
+
+.site-title {
+  color: #fff;
+  font-size: 1.25rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.page-content {
+  width: min(100% - 2rem, 64rem);
+  margin: 4rem auto;
+}
