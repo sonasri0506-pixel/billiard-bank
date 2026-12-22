@@ -2,7 +2,7 @@
 
 A starter project for the Billiards Bank website, with a modular canvas engine
 with mouse aiming, adjustable-power shots, and fixed-step ball physics. Full
-8-ball match rules and scoring are not implemented.
+8-ball match rules are not implemented.
 
 ## Project structure
 
@@ -37,5 +37,7 @@ modules loaded from local files.
 
 The canvas engine initializes and renders the opening rack with fixed-step
 updates, rolling friction, swept cushion reflections, momentum-based ball
-collisions, mouse aiming with bank-shot guides, and adjustable-power shots.
-Full 8-ball rules and scoring are not implemented yet.
+collisions, mouse aiming with bank-shot guides, adjustable-power shots, and
+bank-shot scoring. The cue ball scores 10 points once per shot when it contacts
+an object ball after hitting a cushion. Pocket capture and full 8-ball rules
+are not implemented yet.

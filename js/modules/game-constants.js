@@ -13,6 +13,7 @@ export const BALL_STOP_SPEED = 3;
 export const BALL_RESTITUTION = 0.96;
 export const RAIL_RESTITUTION = 0.82;
 export const RAIL_TANGENTIAL_RETENTION = 0.985;
+export const BANK_SHOT_POINTS = 10;
 export const COLLISION_SLOP = 0.01;
 export const COLLISION_CORRECTION = 0.8;
 export const MIN_SHOT_SPEED = 140;

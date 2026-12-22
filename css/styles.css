@@ -297,6 +297,11 @@ h2 {
   font-size: 0.72rem;
 }
 
+.table-state[data-result="banked"] {
+  color: var(--color-accent);
+  font-weight: 700;
+}
+
 .table-frame {
   padding: 0;
 }

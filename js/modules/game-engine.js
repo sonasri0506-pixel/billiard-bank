@@ -1,4 +1,5 @@
 import {
+  BANK_SHOT_POINTS,
   FIXED_TIME_STEP,
   MAX_FRAME_DELTA,
   TABLE_HEIGHT,
@@ -8,6 +9,31 @@ import { attachAimControls } from "./game-controls.js";
 import { renderGame } from "./game-renderer.js";
 import { createInitialGameState } from "./game-state.js";
 import { updateGameState } from "./game-update.js";
+
+const SHOT_STATUS_MESSAGES = Object.freeze({
+  ready: "Ready for shot",
+  "in-progress": "Shot in progress",
+  banked: `Bank shot! +${BANK_SHOT_POINTS} points`,
+  "no-target": "No target contact",
+  "no-bank": "Target hit — bank first for points"
+});
+
+function updateScoreHud(state, elements) {
+  if (elements.playerScore) {
+    elements.playerScore.textContent = String(state.score.player).padStart(2, "0");
+  }
+  if (elements.opponentScore) {
+    elements.opponentScore.textContent = String(state.score.opponent).padStart(2, "0");
+  }
+  if (elements.shotStatus) {
+    const message = SHOT_STATUS_MESSAGES[state.shot.result];
+    if (!message) {
+      throw new Error(`Unknown shot result: ${state.shot.result}`);
+    }
+    elements.shotStatus.textContent = message;
+    elements.shotStatus.dataset.result = state.shot.result;
+  }
+}
 
 function resizeCanvas(canvas, context) {
   const bounds = canvas.getBoundingClientRect();
@@ -46,6 +72,7 @@ export function initializeGame(canvas, controlElements = {}) {
 
   function renderFrame() {
     controls.update();
+    updateScoreHud(state, controlElements);
     if (resizeCanvas(canvas, context)) {
       renderGame(context, state);
     }

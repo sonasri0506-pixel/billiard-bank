@@ -50,7 +50,7 @@
           </div>
           <div class="player-score">
             <span class="eyebrow">SCORE</span>
-            <span class="score-value">00</span>
+            <span class="score-value" id="player-score" aria-live="polite">00</span>
           </div>
         </article>
 
@@ -66,7 +66,7 @@
           </div>
           <div class="player-score">
             <span class="eyebrow">SCORE</span>
-            <span class="score-value">00</span>
+            <span class="score-value" id="opponent-score" aria-live="polite">00</span>
           </div>
         </article>
       </section>
@@ -74,7 +74,7 @@
       <section class="table-section" aria-labelledby="table-heading">
         <div class="section-heading">
           <h2 id="table-heading">Game table</h2>
-          <span class="table-state">Waiting for match</span>
+          <span class="table-state" id="shot-status" role="status" aria-live="polite">Ready for shot</span>
         </div>
         <div class="table-frame">
           <div class="table-surface">
@@ -120,7 +120,7 @@
           <button class="control-button control-button--primary" id="shoot-button" type="button">Shoot</button>
         </div>
       </section>
-      <p class="screen-note">Aim with the pointer · Set power and click Shoot or the table</p>
+      <p class="screen-note">Bank the cue ball off a cushion before hitting an object ball to score +10 points.</p>
     </main>
   </body>
 </html>

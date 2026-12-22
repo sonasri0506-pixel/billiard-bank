@@ -8,10 +8,23 @@ if (!(canvas instanceof HTMLCanvasElement)) {
 const powerInput = document.querySelector("#shot-power");
 const powerOutput = document.querySelector("#shot-power-value");
 const shootButton = document.querySelector("#shoot-button");
+const playerScore = document.querySelector("#player-score");
+const opponentScore = document.querySelector("#opponent-score");
+const shotStatus = document.querySelector("#shot-status");
 if (!(powerInput instanceof HTMLInputElement)
   || !(powerOutput instanceof HTMLOutputElement)
-  || !(shootButton instanceof HTMLButtonElement)) {
-  throw new Error("The shot power controls were not found");
+  || !(shootButton instanceof HTMLButtonElement)
+  || !(playerScore instanceof HTMLElement)
+  || !(opponentScore instanceof HTMLElement)
+  || !(shotStatus instanceof HTMLElement)) {
+  throw new Error("The game controls or scoreboard were not found");
 }
 
-initializeGame(canvas, { powerInput, powerOutput, shootButton });
+initializeGame(canvas, {
+  powerInput,
+  powerOutput,
+  shootButton,
+  playerScore,
+  opponentScore,
+  shotStatus
+});

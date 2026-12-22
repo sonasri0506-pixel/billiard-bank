@@ -53,8 +53,15 @@ export function createInitialGameState() {
     aim: { angle: 0 },
     shot: {
       power: 0.55,
-      lastPower: 0
+      lastPower: 0,
+      active: false,
+      cushionContacts: 0,
+      targetBallNumber: null,
+      scoredTargetBallNumber: null,
+      successful: false,
+      result: "ready"
     },
+    score: { player: 0, opponent: 0 },
     elapsedSeconds: 0,
     bounds: {
       left: TABLE_CUSHION_EDGE.left + BALL_RADIUS,

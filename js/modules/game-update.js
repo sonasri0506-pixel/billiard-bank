@@ -2,6 +2,7 @@ import {
   BALL_FRICTION,
   BALL_RESTITUTION,
   BALL_STOP_SPEED,
+  BANK_SHOT_POINTS,
   COLLISION_CORRECTION,
   COLLISION_SLOP,
   MAX_SHOT_SPEED,
@@ -70,7 +71,7 @@ function timeToCushion(position, velocity, minimum, maximum) {
   return Infinity;
 }
 
-function moveBetweenCushions(ball, bounds, deltaSeconds) {
+function moveBetweenCushions(ball, bounds, deltaSeconds, onCushionContact) {
   constrainToCushions(ball, bounds);
   let remainingSeconds = deltaSeconds;
 
@@ -94,10 +95,12 @@ function moveBetweenCushions(ball, bounds, deltaSeconds) {
     if (hitVerticalCushion) {
       ball.x = ball.vx > 0 ? bounds.right : bounds.left;
       reflectFromVerticalCushion(ball);
+      onCushionContact(ball);
     }
     if (hitHorizontalCushion) {
       ball.y = ball.vy > 0 ? bounds.bottom : bounds.top;
       reflectFromHorizontalCushion(ball);
+      onCushionContact(ball);
     }
 
     if (impactTime === 0 && !hitVerticalCushion && !hitHorizontalCushion) {
@@ -106,12 +109,12 @@ function moveBetweenCushions(ball, bounds, deltaSeconds) {
   }
 }
 
-function updateBallMotion(ball, bounds, deltaSeconds) {
+function updateBallMotion(ball, bounds, deltaSeconds, onCushionContact) {
   applyRollingFriction(ball, deltaSeconds);
-  moveBetweenCushions(ball, bounds, deltaSeconds);
+  moveBetweenCushions(ball, bounds, deltaSeconds, onCushionContact);
 }
 
-function resolveBallCollisions(balls, bounds) {
+function resolveBallCollisions(balls, bounds, onBallCollision) {
   for (let pass = 0; pass < 2; pass += 1) {
     for (let firstIndex = 0; firstIndex < balls.length; firstIndex += 1) {
       const first = balls[firstIndex];
@@ -147,6 +150,7 @@ function resolveBallCollisions(balls, bounds) {
           continue;
         }
 
+        onBallCollision(first, second);
         const impulse = -(1 + BALL_RESTITUTION) * velocityAlongNormal / inverseMassSum;
         first.vx -= impulse * normalX * inverseMassFirst;
         first.vy -= impulse * normalY * inverseMassFirst;
@@ -160,6 +164,42 @@ function resolveBallCollisions(balls, bounds) {
   }
 }
 
+function registerTargetContact(state, first, second) {
+  const cueBall = first.number === 0 ? first : second.number === 0 ? second : null;
+  if (!cueBall || !state.shot.active) {
+    return;
+  }
+
+  const targetBall = cueBall === first ? second : first;
+  if (state.shot.targetBallNumber === null) {
+    state.shot.targetBallNumber = targetBall.number;
+  }
+  if (state.shot.cushionContacts === 0 || state.shot.successful) {
+    return;
+  }
+
+  state.shot.successful = true;
+  state.shot.scoredTargetBallNumber = targetBall.number;
+  state.shot.result = "banked";
+  state.score.player += BANK_SHOT_POINTS;
+}
+
+function finishShotIfStopped(state) {
+  if (!state.shot.active
+    || state.balls.some((ball) => Math.hypot(ball.vx, ball.vy) >= BALL_STOP_SPEED)) {
+    return;
+  }
+
+  for (const ball of state.balls) {
+    ball.vx = 0;
+    ball.vy = 0;
+  }
+  state.shot.active = false;
+  if (!state.shot.successful) {
+    state.shot.result = state.shot.targetBallNumber === null ? "no-target" : "no-bank";
+  }
+}
+
 export function updateGameState(state, deltaSeconds) {
   if (!Number.isFinite(deltaSeconds) || deltaSeconds < 0) {
     throw new RangeError("deltaSeconds must be a finite, non-negative number");
@@ -169,10 +209,18 @@ export function updateGameState(state, deltaSeconds) {
   }
 
   state.elapsedSeconds += deltaSeconds;
+  const onCushionContact = (ball) => {
+    if (ball.number === 0 && state.shot.active) {
+      state.shot.cushionContacts += 1;
+    }
+  };
   for (const ball of state.balls) {
-    updateBallMotion(ball, state.bounds, deltaSeconds);
+    updateBallMotion(ball, state.bounds, deltaSeconds, onCushionContact);
   }
-  resolveBallCollisions(state.balls, state.bounds);
+  resolveBallCollisions(state.balls, state.bounds, (first, second) => {
+    registerTargetContact(state, first, second);
+  });
+  finishShotIfStopped(state);
 }
 
 export function shootCueBall(state) {
@@ -198,5 +246,11 @@ export function shootCueBall(state) {
   cueBall.vx = Math.cos(state.aim.angle) * speed;
   cueBall.vy = Math.sin(state.aim.angle) * speed;
   state.shot.lastPower = state.shot.power;
+  state.shot.active = true;
+  state.shot.cushionContacts = 0;
+  state.shot.targetBallNumber = null;
+  state.shot.scoredTargetBallNumber = null;
+  state.shot.successful = false;
+  state.shot.result = "in-progress";
   return true;
 }
