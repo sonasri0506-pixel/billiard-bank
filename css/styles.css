@@ -10,6 +10,7 @@
   --color-line: #2a3832;
   --color-accent: #d3b276;
   --color-felt: #0e593e;
+  --color-wood: #70492b;
 }
 
 * {
@@ -97,7 +98,8 @@ a {
   border: 1px solid var(--color-line);
   border-radius: 12px;
   color: var(--color-muted);
-  background: var(--color-panel);
+  background: linear-gradient(145deg, #24342c, #18231f);
+  box-shadow: inset 0 1px rgb(255 255 255 / 5%), 0 5px 14px rgb(0 0 0 / 16%);
 }
 
 .icon-button svg {
@@ -189,6 +191,8 @@ h1 {
 }
 
 .player-card {
+  position: relative;
+  overflow: hidden;
   display: flex;
   min-height: 90px;
   align-items: center;
@@ -197,11 +201,22 @@ h1 {
   padding: 1rem 1.25rem;
   border: 1px solid var(--color-line);
   border-radius: 14px;
-  background: linear-gradient(135deg, rgb(31 45 39 / 90%), rgb(22 33 30 / 90%));
+  background:
+    radial-gradient(ellipse at 0 0, rgb(211 178 118 / 7%), transparent 65%),
+    linear-gradient(135deg, rgb(31 45 39 / 96%), rgb(22 33 30 / 96%));
+  box-shadow: 0 8px 22px rgb(0 0 0 / 12%), inset 0 1px rgb(255 255 255 / 3%);
 }
 
 .player-card--you {
   border-color: rgb(211 178 118 / 38%);
+}
+
+.player-card--you::before {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 3px;
+  background: linear-gradient(180deg, #e6cb91, #987344);
+  content: "";
 }
 
 .player-identity {
@@ -249,11 +264,17 @@ h1 {
 }
 
 .score-value {
+  min-width: 2.5rem;
+  padding: 0.35rem 0.45rem;
+  border: 1px solid rgb(211 178 118 / 20%);
+  border-radius: 7px;
   color: #f5f1e5;
-  font-size: 1.35rem;
+  background: rgb(9 17 14 / 35%);
+  font-size: 1.15rem;
   font-variant-numeric: tabular-nums;
   font-weight: 700;
   line-height: 1;
+  text-align: center;
 }
 
 .versus {
@@ -279,28 +300,43 @@ h2 {
 }
 
 .table-frame {
-  padding: clamp(8px, 1.4vw, 16px);
-  border: 1px solid #39433a;
-  border-radius: 17px;
-  background: linear-gradient(145deg, #26322b, #141e19 65%);
-  box-shadow: 0 22px 55px rgb(0 0 0 / 22%), inset 0 1px rgb(255 255 255 / 5%);
+  padding: clamp(9px, 1.5vw, 17px);
+  border: 1px solid #9a7045;
+  border-radius: 19px;
+  background:
+    linear-gradient(115deg, rgb(255 255 255 / 9%), transparent 22% 75%, rgb(0 0 0 / 22%)),
+    linear-gradient(145deg, #815733, var(--color-wood) 48%, #30231a);
+  box-shadow:
+    0 24px 55px rgb(0 0 0 / 27%),
+    inset 0 1px rgb(255 230 185 / 30%),
+    inset 0 -2px rgb(0 0 0 / 35%);
 }
 
 .table-surface {
   position: relative;
   overflow: hidden;
   aspect-ratio: 2 / 1;
-  border: 2px solid #397052;
-  border-radius: 9px;
+  isolation: isolate;
+  border: 10px solid #4f7049;
+  border-radius: 12px;
   background:
-    radial-gradient(ellipse at 50% 48%, rgb(37 130 84 / 45%), transparent 65%),
+    radial-gradient(circle at 0 0, #08110c 0 0.72rem, transparent 0.78rem),
+    radial-gradient(circle at 50% 0, #08110c 0 0.58rem, transparent 0.64rem),
+    radial-gradient(circle at 100% 0, #08110c 0 0.72rem, transparent 0.78rem),
+    radial-gradient(circle at 0 100%, #08110c 0 0.72rem, transparent 0.78rem),
+    radial-gradient(circle at 50% 100%, #08110c 0 0.58rem, transparent 0.64rem),
+    radial-gradient(circle at 100% 100%, #08110c 0 0.72rem, transparent 0.78rem),
+    radial-gradient(ellipse at 50% 42%, rgb(54 148 93 / 48%), transparent 68%),
     var(--color-felt);
-  box-shadow: inset 0 0 35px rgb(0 0 0 / 20%);
+  box-shadow:
+    inset 0 0 0 2px rgb(191 213 145 / 25%),
+    inset 0 0 42px rgb(0 0 0 / 30%);
 }
 
 #game-canvas {
   position: absolute;
   inset: 0;
+  z-index: 0;
   display: block;
   width: 100%;
   height: 100%;
@@ -310,6 +346,7 @@ h2 {
   position: absolute;
   inset: 0;
   display: grid;
+  z-index: 1;
   margin: 0;
   place-items: center;
   color: rgb(231 243 234 / 62%);
@@ -326,7 +363,10 @@ h2 {
   padding: 1rem 1.1rem;
   border: 1px solid var(--color-line);
   border-radius: 14px;
-  background: rgb(25 37 34 / 82%);
+  background:
+    linear-gradient(110deg, rgb(211 178 118 / 4%), transparent 45%),
+    rgb(25 37 34 / 94%);
+  box-shadow: 0 10px 28px rgb(0 0 0 / 12%), inset 0 1px rgb(255 255 255 / 3%);
 }
 
 .turn-status {
@@ -366,25 +406,44 @@ h2 {
 
 .control-button {
   min-width: 74px;
-  padding: 0.6rem 0.85rem;
+  min-height: 40px;
+  padding: 0.6rem 0.9rem;
   border: 1px solid #3b4841;
   border-radius: 8px;
   color: #cbd2cc;
-  background: #202d27;
-  font-size: 0.75rem;
-  font-weight: 600;
+  background: linear-gradient(180deg, #2a3931, #202d27);
+  box-shadow: inset 0 1px rgb(255 255 255 / 5%), 0 3px 8px rgb(0 0 0 / 15%);
+  font-size: 0.69rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
 }
 
 .control-button--primary {
   min-width: 92px;
-  border-color: #a98b54;
-  color: #1a241e;
-  background: var(--color-accent);
+  border-color: #e0c28a;
+  color: #241b10;
+  background: linear-gradient(180deg, #e3c98f, #bb9555);
+  box-shadow: inset 0 1px rgb(255 255 255 / 45%), 0 3px 10px rgb(0 0 0 / 18%);
+}
+
+.control-button:not(:disabled):hover,
+.icon-button:not(:disabled):hover {
+  filter: brightness(1.12);
 }
 
 .screen-note {
   margin: 0.85rem 0 0;
   text-align: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+  }
 }
 
 @media (max-width: 640px) {
