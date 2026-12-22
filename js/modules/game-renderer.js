@@ -1,5 +1,7 @@
 import {
   BALL_STOP_SPEED,
+  RAIL_RESTITUTION,
+  RAIL_TANGENTIAL_RETENTION,
   TABLE_CUSHION_EDGE,
   TABLE_HEIGHT,
   TABLE_WIDTH
@@ -13,6 +15,8 @@ const POCKETS = [
   { x: 600, y: 549, radius: 26 },
   { x: 1144, y: 544, radius: 31 }
 ];
+const MAX_AIM_GUIDE_DISTANCE = 1300;
+const MAX_AIM_BANKS = 2;
 
 function traceRoundedRect(context, x, y, width, height, radius) {
   context.beginPath();
@@ -221,31 +225,43 @@ function drawTable(context) {
   context.restore();
 }
 
-function findAimIntercept(state, cueBall, direction) {
+function findAimIntercept(state, origin, direction, maxDistance, cueRadius) {
   const { bounds } = state;
-  const distanceToRail = Math.min(
-    direction.x > 0 ? (bounds.right - cueBall.x) / direction.x : Infinity,
-    direction.x < 0 ? (bounds.left - cueBall.x) / direction.x : Infinity,
-    direction.y > 0 ? (bounds.bottom - cueBall.y) / direction.y : Infinity,
-    direction.y < 0 ? (bounds.top - cueBall.y) / direction.y : Infinity
-  );
-  let distance = Math.min(distanceToRail, 520);
+  const distanceToVerticalRail = direction.x > 0
+    ? (bounds.right - origin.x) / direction.x
+    : direction.x < 0
+      ? (bounds.left - origin.x) / direction.x
+      : Infinity;
+  const distanceToHorizontalRail = direction.y > 0
+    ? (bounds.bottom - origin.y) / direction.y
+    : direction.y < 0
+      ? (bounds.top - origin.y) / direction.y
+      : Infinity;
+  const distanceToRail = Math.min(distanceToVerticalRail, distanceToHorizontalRail);
+  const hitVerticalRail = Number.isFinite(distanceToVerticalRail)
+    && distanceToVerticalRail <= distanceToRail + 1e-8;
+  const hitHorizontalRail = Number.isFinite(distanceToHorizontalRail)
+    && distanceToHorizontalRail <= distanceToRail + 1e-8;
+  let targetDistance = Infinity;
   let targetBall = null;
 
   for (const ball of state.balls) {
-    if (ball === cueBall) {
+    if (ball.number === 0) {
       continue;
     }
 
-    const offsetX = ball.x - cueBall.x;
-    const offsetY = ball.y - cueBall.y;
+    const offsetX = ball.x - origin.x;
+    const offsetY = ball.y - origin.y;
     const projection = offsetX * direction.x + offsetY * direction.y;
     if (projection <= 0) {
       continue;
     }
 
-    const perpendicularSquared = offsetX * offsetX + offsetY * offsetY - projection * projection;
-    const combinedRadius = cueBall.radius + ball.radius;
+    const perpendicularSquared = Math.max(
+      0,
+      offsetX * offsetX + offsetY * offsetY - projection * projection
+    );
+    const combinedRadius = cueRadius + ball.radius;
     if (perpendicularSquared >= combinedRadius * combinedRadius) {
       continue;
     }
@@ -253,13 +269,94 @@ function findAimIntercept(state, cueBall, direction) {
     const collisionDistance = projection - Math.sqrt(
       combinedRadius * combinedRadius - perpendicularSquared
     );
-    if (collisionDistance > 0 && collisionDistance < distance) {
-      distance = collisionDistance;
+    if (collisionDistance > 0 && collisionDistance < targetDistance) {
+      targetDistance = collisionDistance;
       targetBall = ball;
     }
   }
 
-  return { distance, targetBall };
+  if (targetBall && targetDistance <= Math.min(distanceToRail, maxDistance)) {
+    return { distance: targetDistance, targetBall, hitVerticalRail: false, hitHorizontalRail: false };
+  }
+  if (distanceToRail <= maxDistance) {
+    return { distance: distanceToRail, targetBall: null, hitVerticalRail, hitHorizontalRail };
+  }
+  return { distance: maxDistance, targetBall: null, hitVerticalRail: false, hitHorizontalRail: false };
+}
+
+function drawAimGuide(context, state, cueBall, direction) {
+  let origin = { x: cueBall.x, y: cueBall.y };
+  let remainingDistance = MAX_AIM_GUIDE_DISTANCE;
+  let bankCount = 0;
+  let firstSegment = true;
+
+  while (remainingDistance > 0) {
+    const intercept = findAimIntercept(state, origin, direction, remainingDistance, cueBall.radius);
+    if (intercept.distance <= 0) {
+      return;
+    }
+
+    const endX = origin.x + direction.x * intercept.distance;
+    const endY = origin.y + direction.y * intercept.distance;
+    const startDistance = firstSegment ? cueBall.radius + 3 : 0;
+    const startX = origin.x + direction.x * startDistance;
+    const startY = origin.y + direction.y * startDistance;
+
+    context.save();
+    context.beginPath();
+    context.moveTo(startX, startY);
+    context.lineTo(endX, endY);
+    context.setLineDash([8, 7]);
+    context.strokeStyle = "rgb(239 248 229 / 82%)";
+    context.lineWidth = 1.5;
+    context.shadowColor = "rgb(228 255 222 / 55%)";
+    context.shadowBlur = 4;
+    context.stroke();
+    context.shadowColor = "transparent";
+    context.shadowBlur = 0;
+    context.setLineDash([]);
+
+    if (intercept.targetBall) {
+      context.beginPath();
+      context.arc(endX, endY, cueBall.radius, 0, Math.PI * 2);
+      context.setLineDash([4, 4]);
+      context.strokeStyle = "rgb(245 248 229 / 75%)";
+      context.lineWidth = 1;
+      context.stroke();
+      context.restore();
+      return;
+    }
+
+    if (!intercept.hitVerticalRail && !intercept.hitHorizontalRail) {
+      context.restore();
+      return;
+    }
+
+    context.beginPath();
+    context.arc(endX, endY, 3, 0, Math.PI * 2);
+    context.fillStyle = "rgb(226 193 136 / 90%)";
+    context.fill();
+    context.restore();
+
+    if (bankCount >= MAX_AIM_BANKS) {
+      return;
+    }
+    if (intercept.hitVerticalRail) {
+      direction.x = -direction.x * RAIL_RESTITUTION;
+      direction.y *= RAIL_TANGENTIAL_RETENTION;
+    }
+    if (intercept.hitHorizontalRail) {
+      direction.y = -direction.y * RAIL_RESTITUTION;
+      direction.x *= RAIL_TANGENTIAL_RETENTION;
+    }
+    const reflectedLength = Math.hypot(direction.x, direction.y);
+    direction.x /= reflectedLength;
+    direction.y /= reflectedLength;
+    origin = { x: endX, y: endY };
+    remainingDistance -= intercept.distance;
+    bankCount += 1;
+    firstSegment = false;
+  }
 }
 
 function drawCueStick(context, cueBall, direction, power) {
@@ -319,43 +416,6 @@ function drawCueStick(context, cueBall, direction, power) {
   context.strokeStyle = "rgb(255 244 214 / 43%)";
   context.lineWidth = 1;
   context.stroke();
-  context.restore();
-}
-
-function drawAimGuide(context, state, cueBall, direction) {
-  const intercept = findAimIntercept(state, cueBall, direction);
-  const startDistance = cueBall.radius + 3;
-  const startX = cueBall.x + direction.x * startDistance;
-  const startY = cueBall.y + direction.y * startDistance;
-  const endX = cueBall.x + direction.x * intercept.distance;
-  const endY = cueBall.y + direction.y * intercept.distance;
-
-  if (intercept.distance <= startDistance) {
-    return;
-  }
-
-  context.save();
-  context.beginPath();
-  context.moveTo(startX, startY);
-  context.lineTo(endX, endY);
-  context.setLineDash([8, 7]);
-  context.strokeStyle = "rgb(239 248 229 / 82%)";
-  context.lineWidth = 1.5;
-  context.shadowColor = "rgb(228 255 222 / 55%)";
-  context.shadowBlur = 4;
-  context.stroke();
-  context.shadowColor = "transparent";
-  context.shadowBlur = 0;
-  context.setLineDash([]);
-
-  if (intercept.targetBall) {
-    context.beginPath();
-    context.arc(endX, endY, cueBall.radius, 0, Math.PI * 2);
-    context.setLineDash([4, 4]);
-    context.strokeStyle = "rgb(245 248 229 / 75%)";
-    context.lineWidth = 1;
-    context.stroke();
-  }
   context.restore();
 }
 

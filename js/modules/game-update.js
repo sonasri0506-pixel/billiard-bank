@@ -24,44 +24,94 @@ function applyRollingFriction(ball, deltaSeconds) {
   ball.vy *= speedScale;
 }
 
-function reflectFromCushions(ball, bounds) {
+function reflectFromVerticalCushion(ball) {
+  ball.vx = -ball.vx * RAIL_RESTITUTION;
+  ball.vy *= RAIL_TANGENTIAL_RETENTION;
+}
+
+function reflectFromHorizontalCushion(ball) {
+  ball.vy = -ball.vy * RAIL_RESTITUTION;
+  ball.vx *= RAIL_TANGENTIAL_RETENTION;
+}
+
+function constrainToCushions(ball, bounds) {
   if (ball.x < bounds.left) {
     ball.x = bounds.left;
     if (ball.vx < 0) {
-      ball.vx = -ball.vx * RAIL_RESTITUTION;
-      ball.vy *= RAIL_TANGENTIAL_RETENTION;
+      reflectFromVerticalCushion(ball);
     }
   } else if (ball.x > bounds.right) {
     ball.x = bounds.right;
     if (ball.vx > 0) {
-      ball.vx = -ball.vx * RAIL_RESTITUTION;
-      ball.vy *= RAIL_TANGENTIAL_RETENTION;
+      reflectFromVerticalCushion(ball);
     }
   }
 
   if (ball.y < bounds.top) {
     ball.y = bounds.top;
     if (ball.vy < 0) {
-      ball.vy = -ball.vy * RAIL_RESTITUTION;
-      ball.vx *= RAIL_TANGENTIAL_RETENTION;
+      reflectFromHorizontalCushion(ball);
     }
   } else if (ball.y > bounds.bottom) {
     ball.y = bounds.bottom;
     if (ball.vy > 0) {
-      ball.vy = -ball.vy * RAIL_RESTITUTION;
-      ball.vx *= RAIL_TANGENTIAL_RETENTION;
+      reflectFromHorizontalCushion(ball);
+    }
+  }
+}
+
+function timeToCushion(position, velocity, minimum, maximum) {
+  if (velocity > 0) {
+    return (maximum - position) / velocity;
+  }
+  if (velocity < 0) {
+    return (minimum - position) / velocity;
+  }
+  return Infinity;
+}
+
+function moveBetweenCushions(ball, bounds, deltaSeconds) {
+  constrainToCushions(ball, bounds);
+  let remainingSeconds = deltaSeconds;
+
+  while (remainingSeconds > 0) {
+    const timeToX = timeToCushion(ball.x, ball.vx, bounds.left, bounds.right);
+    const timeToY = timeToCushion(ball.y, ball.vy, bounds.top, bounds.bottom);
+    const impactTime = Math.min(timeToX, timeToY);
+
+    if (!Number.isFinite(impactTime) || impactTime > remainingSeconds) {
+      ball.x += ball.vx * remainingSeconds;
+      ball.y += ball.vy * remainingSeconds;
+      return;
+    }
+
+    ball.x += ball.vx * impactTime;
+    ball.y += ball.vy * impactTime;
+    remainingSeconds = Math.max(0, remainingSeconds - impactTime);
+
+    const hitVerticalCushion = timeToX <= impactTime + 1e-10;
+    const hitHorizontalCushion = timeToY <= impactTime + 1e-10;
+    if (hitVerticalCushion) {
+      ball.x = ball.vx > 0 ? bounds.right : bounds.left;
+      reflectFromVerticalCushion(ball);
+    }
+    if (hitHorizontalCushion) {
+      ball.y = ball.vy > 0 ? bounds.bottom : bounds.top;
+      reflectFromHorizontalCushion(ball);
+    }
+
+    if (impactTime === 0 && !hitVerticalCushion && !hitHorizontalCushion) {
+      return;
     }
   }
 }
 
 function updateBallMotion(ball, bounds, deltaSeconds) {
   applyRollingFriction(ball, deltaSeconds);
-  ball.x += ball.vx * deltaSeconds;
-  ball.y += ball.vy * deltaSeconds;
-  reflectFromCushions(ball, bounds);
+  moveBetweenCushions(ball, bounds, deltaSeconds);
 }
 
-function resolveBallCollisions(balls) {
+function resolveBallCollisions(balls, bounds) {
   for (let pass = 0; pass < 2; pass += 1) {
     for (let firstIndex = 0; firstIndex < balls.length; firstIndex += 1) {
       const first = balls[firstIndex];
@@ -104,6 +154,9 @@ function resolveBallCollisions(balls) {
         second.vy += impulse * normalY * inverseMassSecond;
       }
     }
+    for (const ball of balls) {
+      constrainToCushions(ball, bounds);
+    }
   }
 }
 
@@ -119,7 +172,7 @@ export function updateGameState(state, deltaSeconds) {
   for (const ball of state.balls) {
     updateBallMotion(ball, state.bounds, deltaSeconds);
   }
-  resolveBallCollisions(state.balls);
+  resolveBallCollisions(state.balls, state.bounds);
 }
 
 export function shootCueBall(state) {

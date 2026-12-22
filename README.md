@@ -36,6 +36,6 @@ modules loaded from local files.
 ## Current status
 
 The canvas engine initializes and renders the opening rack with fixed-step
-updates, rolling friction, cushion response, momentum-based ball collisions,
-mouse aiming, and adjustable-power shots. Full 8-ball rules and scoring are
-not implemented yet.
+updates, rolling friction, swept cushion reflections, momentum-based ball
+collisions, mouse aiming with bank-shot guides, and adjustable-power shots.
+Full 8-ball rules and scoring are not implemented yet.
