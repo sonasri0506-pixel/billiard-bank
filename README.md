@@ -39,5 +39,6 @@ The canvas engine initializes and renders the opening rack with fixed-step
 updates, rolling friction, swept cushion reflections, momentum-based ball
 collisions, mouse aiming with bank-shot guides, adjustable-power shots, and
 bank-shot scoring. The cue ball scores 10 points once per shot when it contacts
-an object ball after hitting a cushion. Pocket capture and full 8-ball rules
-are not implemented yet.
+an object ball after hitting a cushion. Balls entering pockets are removed;
+the HUD tracks remaining object balls, and a pocketed cue ball respots after
+the table settles. Full 8-ball rules are not implemented yet.

@@ -1,15 +1,20 @@
 import {
   BALL_FRICTION,
+  BALL_RADIUS,
   BALL_RESTITUTION,
   BALL_STOP_SPEED,
   BANK_SHOT_POINTS,
+  CUE_BALL_START,
   COLLISION_CORRECTION,
   COLLISION_SLOP,
   MAX_SHOT_SPEED,
   MIN_SHOT_SPEED,
+  POCKET_CAPTURE_MARGIN,
+  POCKETS,
   RAIL_RESTITUTION,
   RAIL_TANGENTIAL_RETENTION
 } from "./game-constants.js";
+import { createCueBall } from "./game-state.js";
 
 function applyRollingFriction(ball, deltaSeconds) {
   const speed = Math.hypot(ball.vx, ball.vy);
@@ -71,14 +76,52 @@ function timeToCushion(position, velocity, minimum, maximum) {
   return Infinity;
 }
 
-function moveBetweenCushions(ball, bounds, deltaSeconds, onCushionContact) {
+function timeToPocket(ball, pocket) {
+  const offsetX = ball.x - pocket.x;
+  const offsetY = ball.y - pocket.y;
+  const captureRadius = pocket.radius + ball.radius + POCKET_CAPTURE_MARGIN;
+  const distanceSquared = offsetX * offsetX + offsetY * offsetY;
+  if (distanceSquared <= captureRadius * captureRadius) {
+    return 0;
+  }
+
+  const speedSquared = ball.vx * ball.vx + ball.vy * ball.vy;
+  const projection = offsetX * ball.vx + offsetY * ball.vy;
+  if (speedSquared === 0 || projection >= 0) {
+    return Infinity;
+  }
+
+  const discriminant = projection * projection
+    - speedSquared * (distanceSquared - captureRadius * captureRadius);
+  if (discriminant < 0) {
+    return Infinity;
+  }
+  return (-projection - Math.sqrt(discriminant)) / speedSquared;
+}
+
+function findPocketImpact(ball) {
+  let nearestPocket = null;
+  let nearestTime = Infinity;
+  for (const pocket of POCKETS) {
+    const pocketTime = timeToPocket(ball, pocket);
+    if (pocketTime < nearestTime) {
+      nearestPocket = pocket;
+      nearestTime = pocketTime;
+    }
+  }
+  return { pocket: nearestPocket, time: nearestTime };
+}
+
+function moveBetweenCushions(ball, bounds, deltaSeconds, onCushionContact, onPocketed) {
   constrainToCushions(ball, bounds);
   let remainingSeconds = deltaSeconds;
 
   while (remainingSeconds > 0) {
     const timeToX = timeToCushion(ball.x, ball.vx, bounds.left, bounds.right);
     const timeToY = timeToCushion(ball.y, ball.vy, bounds.top, bounds.bottom);
-    const impactTime = Math.min(timeToX, timeToY);
+    const cushionTime = Math.min(timeToX, timeToY);
+    const pocketImpact = findPocketImpact(ball);
+    const impactTime = Math.min(cushionTime, pocketImpact.time);
 
     if (!Number.isFinite(impactTime) || impactTime > remainingSeconds) {
       ball.x += ball.vx * remainingSeconds;
@@ -89,6 +132,11 @@ function moveBetweenCushions(ball, bounds, deltaSeconds, onCushionContact) {
     ball.x += ball.vx * impactTime;
     ball.y += ball.vy * impactTime;
     remainingSeconds = Math.max(0, remainingSeconds - impactTime);
+
+    if (pocketImpact.time <= cushionTime + 1e-10) {
+      onPocketed(ball);
+      return;
+    }
 
     const hitVerticalCushion = timeToX <= impactTime + 1e-10;
     const hitHorizontalCushion = timeToY <= impactTime + 1e-10;
@@ -109,9 +157,9 @@ function moveBetweenCushions(ball, bounds, deltaSeconds, onCushionContact) {
   }
 }
 
-function updateBallMotion(ball, bounds, deltaSeconds, onCushionContact) {
+function updateBallMotion(ball, bounds, deltaSeconds, onCushionContact, onPocketed) {
   applyRollingFriction(ball, deltaSeconds);
-  moveBetweenCushions(ball, bounds, deltaSeconds, onCushionContact);
+  moveBetweenCushions(ball, bounds, deltaSeconds, onCushionContact, onPocketed);
 }
 
 function resolveBallCollisions(balls, bounds, onBallCollision) {
@@ -200,6 +248,56 @@ function finishShotIfStopped(state) {
   }
 }
 
+function findCueRespawnPosition(state, cueBall) {
+  const spacing = BALL_RADIUS * 2 + 2;
+  const maxRing = Math.ceil(Math.max(
+    state.bounds.right - state.bounds.left,
+    state.bounds.bottom - state.bounds.top
+  ) / spacing);
+
+  for (let ring = 0; ring <= maxRing; ring += 1) {
+    for (let offsetY = -ring; offsetY <= ring; offsetY += 1) {
+      for (let offsetX = -ring; offsetX <= ring; offsetX += 1) {
+        if (Math.max(Math.abs(offsetX), Math.abs(offsetY)) !== ring) {
+          continue;
+        }
+        const candidate = {
+          x: CUE_BALL_START.x + offsetX * spacing,
+          y: CUE_BALL_START.y + offsetY * spacing
+        };
+        if (candidate.x < state.bounds.left || candidate.x > state.bounds.right
+          || candidate.y < state.bounds.top || candidate.y > state.bounds.bottom) {
+          continue;
+        }
+        const hasClearance = state.balls.every((ball) => (
+          Math.hypot(candidate.x - ball.x, candidate.y - ball.y)
+          >= cueBall.radius + ball.radius + COLLISION_SLOP
+        ));
+        if (hasClearance) {
+          return candidate;
+        }
+      }
+    }
+  }
+
+  throw new Error("No clear position is available to respot the cue ball");
+}
+
+function respotCueBallIfReady(state) {
+  if (!state.cueBallRespawnPending || state.shot.active
+    || state.balls.some((ball) => Math.hypot(ball.vx, ball.vy) >= BALL_STOP_SPEED)) {
+    return;
+  }
+
+  const cueBall = createCueBall();
+  const position = findCueRespawnPosition(state, cueBall);
+  cueBall.x = position.x;
+  cueBall.y = position.y;
+  state.balls.push(cueBall);
+  state.cueBallRespawnPending = false;
+  state.shot.result = "cue-respotted";
+}
+
 export function updateGameState(state, deltaSeconds) {
   if (!Number.isFinite(deltaSeconds) || deltaSeconds < 0) {
     throw new RangeError("deltaSeconds must be a finite, non-negative number");
@@ -214,13 +312,28 @@ export function updateGameState(state, deltaSeconds) {
       state.shot.cushionContacts += 1;
     }
   };
+  const pocketedBalls = new Set();
+  const onPocketed = (ball) => {
+    pocketedBalls.add(ball);
+    if (ball.number === 0) {
+      state.cueBallRespawnPending = true;
+      state.shot.result = "cue-pocketed";
+    }
+  };
   for (const ball of state.balls) {
-    updateBallMotion(ball, state.bounds, deltaSeconds, onCushionContact);
+    updateBallMotion(ball, state.bounds, deltaSeconds, onCushionContact, onPocketed);
+  }
+  if (pocketedBalls.size > 0) {
+    state.balls = state.balls.filter((ball) => !pocketedBalls.has(ball));
+    state.remainingObjectBalls = state.balls
+      .filter((ball) => ball.number !== 0)
+      .length;
   }
   resolveBallCollisions(state.balls, state.bounds, (first, second) => {
     registerTargetContact(state, first, second);
   });
   finishShotIfStopped(state);
+  respotCueBallIfReady(state);
 }
 
 export function shootCueBall(state) {

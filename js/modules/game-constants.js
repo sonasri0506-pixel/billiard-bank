@@ -8,6 +8,16 @@ export const TABLE_CUSHION_EDGE = Object.freeze({
 });
 export const BALL_RADIUS = 17;
 export const BALL_MASS = 0.17;
+export const CUE_BALL_START = Object.freeze({ x: 300, y: TABLE_HEIGHT / 2 });
+export const POCKETS = Object.freeze([
+  Object.freeze({ x: 56, y: 56, radius: 31 }),
+  Object.freeze({ x: 600, y: 51, radius: 26 }),
+  Object.freeze({ x: 1144, y: 56, radius: 31 }),
+  Object.freeze({ x: 56, y: 544, radius: 31 }),
+  Object.freeze({ x: 600, y: 549, radius: 26 }),
+  Object.freeze({ x: 1144, y: 544, radius: 31 })
+]);
+export const POCKET_CAPTURE_MARGIN = 5;
 export const BALL_FRICTION = 120;
 export const BALL_STOP_SPEED = 3;
 export const BALL_RESTITUTION = 0.96;

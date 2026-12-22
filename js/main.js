@@ -11,12 +11,14 @@ const shootButton = document.querySelector("#shoot-button");
 const playerScore = document.querySelector("#player-score");
 const opponentScore = document.querySelector("#opponent-score");
 const shotStatus = document.querySelector("#shot-status");
+const remainingBalls = document.querySelector("#remaining-balls");
 if (!(powerInput instanceof HTMLInputElement)
   || !(powerOutput instanceof HTMLOutputElement)
   || !(shootButton instanceof HTMLButtonElement)
   || !(playerScore instanceof HTMLElement)
   || !(opponentScore instanceof HTMLElement)
-  || !(shotStatus instanceof HTMLElement)) {
+  || !(shotStatus instanceof HTMLElement)
+  || !(remainingBalls instanceof HTMLElement)) {
   throw new Error("The game controls or scoreboard were not found");
 }
 
@@ -26,5 +28,6 @@ initializeGame(canvas, {
   shootButton,
   playerScore,
   opponentScore,
-  shotStatus
+  shotStatus,
+  remainingBalls
 });

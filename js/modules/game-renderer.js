@@ -1,5 +1,6 @@
 import {
   BALL_STOP_SPEED,
+  POCKETS,
   RAIL_RESTITUTION,
   RAIL_TANGENTIAL_RETENTION,
   TABLE_CUSHION_EDGE,
@@ -7,14 +8,6 @@ import {
   TABLE_WIDTH
 } from "./game-constants.js";
 
-const POCKETS = [
-  { x: 56, y: 56, radius: 31 },
-  { x: 600, y: 51, radius: 26 },
-  { x: 1144, y: 56, radius: 31 },
-  { x: 56, y: 544, radius: 31 },
-  { x: 600, y: 549, radius: 26 },
-  { x: 1144, y: 544, radius: 31 }
-];
 const MAX_AIM_GUIDE_DISTANCE = 1300;
 const MAX_AIM_BANKS = 2;
 

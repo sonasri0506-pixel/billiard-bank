@@ -14,11 +14,17 @@ const SHOT_STATUS_MESSAGES = Object.freeze({
   ready: "Ready for shot",
   "in-progress": "Shot in progress",
   banked: `Bank shot! +${BANK_SHOT_POINTS} points`,
+  "cue-pocketed": "Cue ball pocketed — waiting for balls to stop",
+  "cue-respotted": "Cue ball respotted — ready for shot",
   "no-target": "No target contact",
   "no-bank": "Target hit — bank first for points"
 });
 
 function updateScoreHud(state, elements) {
+  if (elements.remainingBalls) {
+    const count = state.remainingObjectBalls;
+    elements.remainingBalls.textContent = `${count} object ball${count === 1 ? "" : "s"} remaining`;
+  }
   if (elements.playerScore) {
     elements.playerScore.textContent = String(state.score.player).padStart(2, "0");
   }

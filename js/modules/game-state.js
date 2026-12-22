@@ -2,6 +2,7 @@ import {
   BALL_COLORS,
   BALL_MASS,
   BALL_RADIUS,
+  CUE_BALL_START,
   TABLE_CUSHION_EDGE,
   TABLE_HEIGHT
 } from "./game-constants.js";
@@ -14,22 +15,26 @@ const RACK_ROWS = [
   [6, 13, 7, 14, 15]
 ];
 
-export function createInitialGameState() {
-  const spacing = BALL_RADIUS * 2;
-  const rackStartX = 790;
-  const centerY = TABLE_HEIGHT / 2;
-  const balls = [{
+export function createCueBall() {
+  return {
     id: "cue",
     number: 0,
-    x: 300,
-    y: centerY,
+    x: CUE_BALL_START.x,
+    y: CUE_BALL_START.y,
     vx: 0,
     vy: 0,
     mass: BALL_MASS,
     radius: BALL_RADIUS,
     color: "#f1eee3",
     striped: false
-  }];
+  };
+}
+
+export function createInitialGameState() {
+  const spacing = BALL_RADIUS * 2;
+  const rackStartX = 790;
+  const centerY = TABLE_HEIGHT / 2;
+  const balls = [createCueBall()];
 
   RACK_ROWS.forEach((row, rowIndex) => {
     row.forEach((number, positionInRow) => {
@@ -62,6 +67,8 @@ export function createInitialGameState() {
       result: "ready"
     },
     score: { player: 0, opponent: 0 },
+    remainingObjectBalls: balls.filter((ball) => ball.number !== 0).length,
+    cueBallRespawnPending: false,
     elapsedSeconds: 0,
     bounds: {
       left: TABLE_CUSHION_EDGE.left + BALL_RADIUS,

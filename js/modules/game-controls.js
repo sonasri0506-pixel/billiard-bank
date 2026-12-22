@@ -22,7 +22,8 @@ export function attachAimControls(canvas, state, elements = {}) {
       powerOutput.textContent = `${percentage}%`;
     }
     if (shootButton) {
-      shootButton.disabled = state.balls.some((ball) => Math.hypot(ball.vx, ball.vy) >= BALL_STOP_SPEED);
+      shootButton.disabled = !state.balls.some((ball) => ball.number === 0)
+        || state.balls.some((ball) => Math.hypot(ball.vx, ball.vy) >= BALL_STOP_SPEED);
     }
   }
 
@@ -34,7 +35,7 @@ export function attachAimControls(canvas, state, elements = {}) {
 
     const cueBall = state.balls.find((ball) => ball.number === 0);
     if (!cueBall) {
-      throw new Error("Cannot aim without a cue ball");
+      return;
     }
 
     const pointerX = (event.clientX - rect.left) * TABLE_WIDTH / rect.width;
@@ -50,6 +51,11 @@ export function attachAimControls(canvas, state, elements = {}) {
 
   function handleCanvasShot(event) {
     if (event.button !== 0) {
+      return;
+    }
+    if (!state.balls.some((ball) => ball.number === 0)) {
+      event.preventDefault();
+      updatePowerIndicator();
       return;
     }
     updateAim(event);
@@ -68,6 +74,10 @@ export function attachAimControls(canvas, state, elements = {}) {
   }
 
   function handleShootButton() {
+    if (!state.balls.some((ball) => ball.number === 0)) {
+      updatePowerIndicator();
+      return;
+    }
     shootCueBall(state);
     updatePowerIndicator();
   }
