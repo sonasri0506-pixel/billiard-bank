@@ -1,8 +1,7 @@
 # Billiards Bank
 
-A starter project for the Billiards Bank website. This repository currently
-contains only the front-end structure; gameplay and other interactive features
-have not been implemented.
+A starter project for the Billiards Bank website, with a modular canvas engine
+foundation. Player input and match rules have not been implemented.
 
 ## Project structure
 
@@ -15,6 +14,11 @@ have not been implemented.
 │   └── styles.css
 ├── js/
 │   ├── modules/
+│   │   ├── game-constants.js
+│   │   ├── game-engine.js
+│   │   ├── game-renderer.js
+│   │   ├── game-state.js
+│   │   └── game-update.js
 │   └── main.js
 ├── index.html
 └── README.md
@@ -22,10 +26,13 @@ have not been implemented.
 
 ## Run locally
 
-Open `index.html` in a browser, or serve the project directory with any static
-HTTP server. The JavaScript entry point uses native ES modules.
+Serve the project directory with a static HTTP server and open its URL in a
+browser. The JavaScript entry point uses native ES modules and imports modules
+from `js/modules/`, which require an HTTP origin in browsers that restrict
+modules loaded from local files.
 
 ## Current status
 
-The page is a visual shell only. There is no gameplay or game-related
-interaction yet.
+The canvas engine initializes and renders the opening rack with a fixed-step
+update loop and basic ball motion/collision updates. Player input and match
+rules are not implemented yet.

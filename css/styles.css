@@ -342,18 +342,6 @@ h2 {
   height: 100%;
 }
 
-.canvas-placeholder {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  z-index: 1;
-  margin: 0;
-  place-items: center;
-  color: rgb(231 243 234 / 62%);
-  font-size: clamp(0.8rem, 2vw, 1rem);
-  pointer-events: none;
-}
-
 .game-footer {
   display: flex;
   align-items: center;
