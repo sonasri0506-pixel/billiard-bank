@@ -1,5 +1,11 @@
 export const TABLE_WIDTH = 1200;
 export const TABLE_HEIGHT = 600;
+export const TABLE_CUSHION_EDGE = Object.freeze({
+  left: 76,
+  top: 76,
+  right: 1124,
+  bottom: 524
+});
 export const BALL_RADIUS = 17;
 export const BALL_FRICTION = 72;
 export const BALL_RESTITUTION = 0.96;

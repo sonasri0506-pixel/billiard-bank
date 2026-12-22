@@ -1,4 +1,9 @@
-import { BALL_COLORS, BALL_RADIUS, TABLE_HEIGHT, TABLE_WIDTH } from "./game-constants.js";
+import {
+  BALL_COLORS,
+  BALL_RADIUS,
+  TABLE_CUSHION_EDGE,
+  TABLE_HEIGHT
+} from "./game-constants.js";
 
 const RACK_ROWS = [
   [1],
@@ -44,10 +49,10 @@ export function createInitialGameState() {
     balls,
     elapsedSeconds: 0,
     bounds: {
-      left: BALL_RADIUS + 2,
-      right: TABLE_WIDTH - BALL_RADIUS - 2,
-      top: BALL_RADIUS + 2,
-      bottom: TABLE_HEIGHT - BALL_RADIUS - 2
+      left: TABLE_CUSHION_EDGE.left + BALL_RADIUS,
+      right: TABLE_CUSHION_EDGE.right - BALL_RADIUS,
+      top: TABLE_CUSHION_EDGE.top + BALL_RADIUS,
+      bottom: TABLE_CUSHION_EDGE.bottom - BALL_RADIUS
     }
   };
 }
