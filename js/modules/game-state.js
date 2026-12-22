@@ -14,7 +14,7 @@ const RACK_ROWS = [
 ];
 
 export function createInitialGameState() {
-  const spacing = BALL_RADIUS * 2 + 2;
+  const spacing = BALL_RADIUS * 2;
   const rackStartX = 790;
   const centerY = TABLE_HEIGHT / 2;
   const balls = [{

@@ -224,21 +224,22 @@ function drawBall(context, ball) {
   const { radius } = ball;
   context.save();
   context.translate(ball.x, ball.y);
-  context.shadowColor = "rgb(0 0 0 / 42%)";
-  context.shadowBlur = 5;
-  context.shadowOffsetX = 2;
-  context.shadowOffsetY = 3;
+  context.shadowColor = "rgb(0 0 0 / 48%)";
+  context.shadowBlur = 7;
+  context.shadowOffsetX = 2.5;
+  context.shadowOffsetY = 3.5;
 
   context.beginPath();
   context.arc(0, 0, radius, 0, Math.PI * 2);
   const baseGradient = context.createRadialGradient(
-    -radius * 0.38, -radius * 0.42, radius * 0.04,
+    -radius * 0.36, -radius * 0.42, radius * 0.02,
     0, 0, radius * 1.15
   );
-  baseGradient.addColorStop(0, "#ffffff");
-  baseGradient.addColorStop(0.16, ball.color);
-  baseGradient.addColorStop(1, "#111613");
-  context.fillStyle = ball.number === 8 ? "#303532" : baseGradient;
+  baseGradient.addColorStop(0, "#fffef5");
+  baseGradient.addColorStop(0.12, ball.color);
+  baseGradient.addColorStop(0.62, ball.color);
+  baseGradient.addColorStop(1, "#080d0a");
+  context.fillStyle = baseGradient;
   context.fill();
   context.shadowColor = "transparent";
   context.shadowBlur = 0;
@@ -250,7 +251,11 @@ function drawBall(context, ball) {
     context.beginPath();
     context.arc(0, 0, radius * 0.84, 0, Math.PI * 2);
     context.clip();
-    context.fillStyle = "#f5f1e5";
+    const stripeGradient = context.createLinearGradient(0, -radius * 0.38, 0, radius * 0.38);
+    stripeGradient.addColorStop(0, "#d9d6cb");
+    stripeGradient.addColorStop(0.42, "#fffdf2");
+    stripeGradient.addColorStop(1, "#d6d2c6");
+    context.fillStyle = stripeGradient;
     context.fillRect(-radius, -radius * 0.38, radius * 2, radius * 0.76);
     context.restore();
   }
@@ -258,31 +263,53 @@ function drawBall(context, ball) {
   context.beginPath();
   context.arc(0, 0, radius, 0, Math.PI * 2);
   const shadeGradient = context.createRadialGradient(
-    -radius * 0.38, -radius * 0.42, radius * 0.08,
+    -radius * 0.36, -radius * 0.42, radius * 0.04,
     0, 0, radius * 1.08
   );
-  shadeGradient.addColorStop(0, "rgb(255 255 255 / 25%)");
-  shadeGradient.addColorStop(0.58, "rgb(255 255 255 / 0%)");
-  shadeGradient.addColorStop(1, "rgb(0 0 0 / 48%)");
+  shadeGradient.addColorStop(0, "rgb(255 255 255 / 27%)");
+  shadeGradient.addColorStop(0.24, "rgb(255 255 255 / 12%)");
+  shadeGradient.addColorStop(0.62, "rgb(255 255 255 / 0%)");
+  shadeGradient.addColorStop(1, "rgb(0 0 0 / 54%)");
   context.fillStyle = shadeGradient;
+  context.fill();
+
+  context.beginPath();
+  context.ellipse(-radius * 0.34, -radius * 0.43, radius * 0.3, radius * 0.12, -0.5, 0, Math.PI * 2);
+  const specular = context.createLinearGradient(
+    -radius * 0.56, -radius * 0.56,
+    -radius * 0.12, -radius * 0.28
+  );
+  specular.addColorStop(0, "rgb(255 255 255 / 72%)");
+  specular.addColorStop(1, "rgb(255 255 255 / 4%)");
+  context.fillStyle = specular;
   context.fill();
 
   if (ball.number > 0) {
     context.beginPath();
-    context.arc(0, 0, radius * 0.39, 0, Math.PI * 2);
-    context.fillStyle = "#f5f2e8";
+    context.arc(0, 0, radius * 0.41, 0, Math.PI * 2);
+    const badge = context.createRadialGradient(
+      -radius * 0.1, -radius * 0.14, radius * 0.02,
+      0, 0, radius * 0.45
+    );
+    badge.addColorStop(0, "#fffef7");
+    badge.addColorStop(0.78, "#ece9dc");
+    badge.addColorStop(1, "#b9b7aa");
+    context.fillStyle = badge;
     context.fill();
+    context.strokeStyle = "rgb(18 20 17 / 55%)";
+    context.lineWidth = 0.65;
+    context.stroke();
     context.fillStyle = "#17201b";
-    context.font = "700 10px Arial, sans-serif";
+    context.font = `700 ${radius * 0.62}px Arial, sans-serif`;
     context.textAlign = "center";
     context.textBaseline = "middle";
     context.fillText(String(ball.number), 0, 0.5);
   }
 
   context.beginPath();
-  context.arc(0, 0, radius - 0.5, 0, Math.PI * 2);
-  context.strokeStyle = "rgb(0 0 0 / 35%)";
-  context.lineWidth = 1;
+  context.arc(0, 0, radius - 0.65, 0, Math.PI * 2);
+  context.strokeStyle = "rgb(0 0 0 / 46%)";
+  context.lineWidth = 1.3;
   context.stroke();
   context.restore();
 }
