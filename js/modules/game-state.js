@@ -2,25 +2,16 @@ import {
   BALL_COLORS,
   BALL_MASS,
   BALL_RADIUS,
-  CUE_BALL_START,
-  TABLE_CUSHION_EDGE,
-  TABLE_HEIGHT
+  TABLE_CUSHION_EDGE
 } from "./game-constants.js";
-
-const RACK_ROWS = [
-  [1],
-  [9, 2],
-  [3, 8, 10],
-  [11, 4, 12, 5],
-  [6, 13, 7, 14, 15]
-];
+import { LEVEL_ONE } from "./game-levels.js";
 
 export function createCueBall() {
   return {
     id: "cue",
     number: 0,
-    x: CUE_BALL_START.x,
-    y: CUE_BALL_START.y,
+    x: LEVEL_ONE.cueBall.x,
+    y: LEVEL_ONE.cueBall.y,
     vx: 0,
     vy: 0,
     mass: BALL_MASS,
@@ -31,30 +22,27 @@ export function createCueBall() {
 }
 
 export function createInitialGameState() {
-  const spacing = BALL_RADIUS * 2;
-  const rackStartX = 790;
-  const centerY = TABLE_HEIGHT / 2;
   const balls = [createCueBall()];
 
-  RACK_ROWS.forEach((row, rowIndex) => {
-    row.forEach((number, positionInRow) => {
-      balls.push({
-        id: `ball-${number}`,
-        number,
-        x: rackStartX + rowIndex * spacing * Math.sqrt(3) / 2,
-        y: centerY + (positionInRow - (row.length - 1) / 2) * spacing,
-        vx: 0,
-        vy: 0,
-        mass: BALL_MASS,
-        radius: BALL_RADIUS,
-        color: BALL_COLORS[number],
-        striped: number > 8
-      });
+  LEVEL_ONE.targets.forEach(({ number, x, y }) => {
+    balls.push({
+      id: `ball-${number}`,
+      number,
+      x,
+      y,
+      vx: 0,
+      vy: 0,
+      mass: BALL_MASS,
+      radius: BALL_RADIUS,
+      color: BALL_COLORS[number],
+      striped: number > 8
     });
   });
 
   return {
     balls,
+    level: LEVEL_ONE,
+    completedChallenges: 0,
     aim: { angle: 0 },
     shot: {
       power: 0.55,

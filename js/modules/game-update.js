@@ -4,7 +4,6 @@ import {
   BALL_RESTITUTION,
   BALL_STOP_SPEED,
   BANK_SHOT_POINTS,
-  CUE_BALL_START,
   COLLISION_CORRECTION,
   COLLISION_SLOP,
   MAX_SHOT_SPEED,
@@ -14,6 +13,7 @@ import {
   RAIL_RESTITUTION,
   RAIL_TANGENTIAL_RETENTION
 } from "./game-constants.js";
+import { LEVEL_ONE } from "./game-levels.js";
 import { createCueBall } from "./game-state.js";
 
 function applyRollingFriction(ball, deltaSeconds) {
@@ -222,7 +222,9 @@ function registerTargetContact(state, first, second) {
   if (state.shot.targetBallNumber === null) {
     state.shot.targetBallNumber = targetBall.number;
   }
-  if (state.shot.cushionContacts === 0 || state.shot.successful) {
+  const challenge = state.level.challenges[state.completedChallenges];
+  if (state.shot.cushionContacts === 0 || state.shot.successful
+    || !challenge || targetBall.number !== challenge.targetBallNumber) {
     return;
   }
 
@@ -230,6 +232,10 @@ function registerTargetContact(state, first, second) {
   state.shot.scoredTargetBallNumber = targetBall.number;
   state.shot.result = "banked";
   state.score.player += BANK_SHOT_POINTS;
+  state.completedChallenges += 1;
+  if (state.completedChallenges === state.level.challenges.length) {
+    state.shot.result = "level-complete";
+  }
 }
 
 function finishShotIfStopped(state) {
@@ -262,8 +268,8 @@ function findCueRespawnPosition(state, cueBall) {
           continue;
         }
         const candidate = {
-          x: CUE_BALL_START.x + offsetX * spacing,
-          y: CUE_BALL_START.y + offsetY * spacing
+          x: LEVEL_ONE.cueBall.x + offsetX * spacing,
+          y: LEVEL_ONE.cueBall.y + offsetY * spacing
         };
         if (candidate.x < state.bounds.left || candidate.x > state.bounds.right
           || candidate.y < state.bounds.top || candidate.y > state.bounds.bottom) {
@@ -337,6 +343,9 @@ export function updateGameState(state, deltaSeconds) {
 }
 
 export function shootCueBall(state) {
+  if (state.completedChallenges >= state.level.challenges.length) {
+    return false;
+  }
   const cueBall = state.balls.find((ball) => ball.number === 0);
   if (!cueBall) {
     throw new Error("Cannot shoot without a cue ball");

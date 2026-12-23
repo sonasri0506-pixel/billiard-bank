@@ -22,7 +22,8 @@ export function attachAimControls(canvas, state, elements = {}) {
       powerOutput.textContent = `${percentage}%`;
     }
     if (shootButton) {
-      shootButton.disabled = !state.balls.some((ball) => ball.number === 0)
+      shootButton.disabled = state.completedChallenges >= state.level.challenges.length
+        || !state.balls.some((ball) => ball.number === 0)
         || state.balls.some((ball) => Math.hypot(ball.vx, ball.vy) >= BALL_STOP_SPEED);
     }
   }

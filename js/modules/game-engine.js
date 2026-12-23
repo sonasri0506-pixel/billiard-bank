@@ -14,6 +14,7 @@ const SHOT_STATUS_MESSAGES = Object.freeze({
   ready: "Ready for shot",
   "in-progress": "Shot in progress",
   banked: `Bank shot! +${BANK_SHOT_POINTS} points`,
+  "level-complete": "Level complete! All bank-shot challenges cleared.",
   "cue-pocketed": "Cue ball pocketed — waiting for balls to stop",
   "cue-respotted": "Cue ball respotted — ready for shot",
   "no-target": "No target contact",
@@ -21,6 +22,23 @@ const SHOT_STATUS_MESSAGES = Object.freeze({
 });
 
 function updateScoreHud(state, elements) {
+  if (elements.levelTitle) {
+    elements.levelTitle.textContent = `Level ${state.level.id}: ${state.level.title}`;
+  }
+  if (elements.levelEnvironment) {
+    elements.levelEnvironment.textContent = `${state.level.roomName} · Low hazard · ${state.level.hazardCount} hazards`;
+  }
+  if (elements.challengeProgress) {
+    elements.challengeProgress.textContent = state.completedChallenges >= state.level.challenges.length
+      ? `Challenges ${state.level.challenges.length}/${state.level.challenges.length} complete`
+      : `Challenge ${state.completedChallenges + 1}/${state.level.challenges.length}`;
+  }
+  if (elements.challengeObjective) {
+    const challenge = state.level.challenges[state.completedChallenges];
+    elements.challengeObjective.textContent = challenge
+      ? `${challenge.title}: ${challenge.objective}`
+      : "All Level 1 bank-shot challenges are complete.";
+  }
   if (elements.remainingBalls) {
     const count = state.remainingObjectBalls;
     elements.remainingBalls.textContent = `${count} object ball${count === 1 ? "" : "s"} remaining`;
