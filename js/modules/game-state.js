@@ -4,14 +4,14 @@ import {
   BALL_RADIUS,
   TABLE_CUSHION_EDGE
 } from "./game-constants.js";
-import { LEVEL_ONE } from "./game-levels.js";
+import { LEVEL_ONE, LEVEL_TWO } from "./game-levels.js";
 
-export function createCueBall() {
+export function createCueBall(level = LEVEL_ONE) {
   return {
     id: "cue",
     number: 0,
-    x: LEVEL_ONE.cueBall.x,
-    y: LEVEL_ONE.cueBall.y,
+    x: level.cueBall.x,
+    y: level.cueBall.y,
     vx: 0,
     vy: 0,
     mass: BALL_MASS,
@@ -21,10 +21,18 @@ export function createCueBall() {
   };
 }
 
-export function createInitialGameState() {
-  const balls = [createCueBall()];
+export const DIFFICULTIES = Object.freeze({
+  easy: Object.freeze({ label: "Easy", timeSeconds: 90 }),
+  normal: Object.freeze({ label: "Normal", timeSeconds: 60 }),
+  hard: Object.freeze({ label: "Hard", timeSeconds: 45 })
+});
 
-  LEVEL_ONE.targets.forEach(({ number, x, y }) => {
+export function createInitialGameState(levelId = 1, difficultyId = "normal") {
+  const level = levelId === 2 ? LEVEL_TWO : LEVEL_ONE;
+  const difficulty = DIFFICULTIES[difficultyId] || DIFFICULTIES.normal;
+  const balls = [createCueBall(level)];
+
+  level.targets.forEach(({ number, x, y }) => {
     balls.push({
       id: `ball-${number}`,
       number,
@@ -41,7 +49,10 @@ export function createInitialGameState() {
 
   return {
     balls,
-    level: LEVEL_ONE,
+    level,
+    difficultyId,
+    difficulty,
+    status: "playing",
     completedChallenges: 0,
     aim: { angle: 0 },
     shot: {
@@ -49,6 +60,7 @@ export function createInitialGameState() {
       lastPower: 0,
       active: false,
       cushionContacts: 0,
+      cushionRails: [],
       targetBallNumber: null,
       scoredTargetBallNumber: null,
       successful: false,
@@ -58,6 +70,7 @@ export function createInitialGameState() {
     remainingObjectBalls: balls.filter((ball) => ball.number !== 0).length,
     cueBallRespawnPending: false,
     elapsedSeconds: 0,
+    timeRemainingSeconds: difficulty.timeSeconds,
     bounds: {
       left: TABLE_CUSHION_EDGE.left + BALL_RADIUS,
       right: TABLE_CUSHION_EDGE.right - BALL_RADIUS,

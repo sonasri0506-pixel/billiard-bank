@@ -506,9 +506,62 @@ function drawBall(context, ball) {
   context.restore();
 }
 
+function drawLevelGeometry(context, state) {
+  for (const barrier of state.level.barriers || []) {
+    context.save();
+    const gradient = context.createLinearGradient(
+      barrier.x, barrier.y,
+      barrier.x, barrier.y + barrier.height
+    );
+    gradient.addColorStop(0, "#d9c49a");
+    gradient.addColorStop(0.45, "#7a5a37");
+    gradient.addColorStop(1, "#3e2a1b");
+    context.fillStyle = gradient;
+    context.shadowColor = "rgb(0 0 0 / 55%)";
+    context.shadowBlur = 8;
+    context.shadowOffsetY = 4;
+    context.beginPath();
+    context.roundRect(barrier.x, barrier.y, barrier.width, barrier.height, 8);
+    context.fill();
+    context.restore();
+  }
+
+  for (const obstacle of state.level.obstacles || []) {
+    const offset = Math.sin(state.elapsedSeconds * obstacle.speed / 40 + obstacle.phase)
+      * obstacle.distance;
+    const x = obstacle.x + (obstacle.axis === "x" ? offset : 0);
+    const y = obstacle.y + (obstacle.axis === "y" ? offset : 0);
+    context.save();
+    context.beginPath();
+    context.arc(x, y, obstacle.radius, 0, Math.PI * 2);
+    const gradient = context.createRadialGradient(
+      x - obstacle.radius * 0.35,
+      y - obstacle.radius * 0.4,
+      2,
+      x,
+      y,
+      obstacle.radius
+    );
+    gradient.addColorStop(0, "#ffd59a");
+    gradient.addColorStop(0.25, "#c9824a");
+    gradient.addColorStop(0.75, "#6e3d27");
+    gradient.addColorStop(1, "#24140e");
+    context.fillStyle = gradient;
+    context.shadowColor = "rgb(0 0 0 / 65%)";
+    context.shadowBlur = 10;
+    context.shadowOffsetY = 4;
+    context.fill();
+    context.strokeStyle = "rgb(255 225 170 / 55%)";
+    context.lineWidth = 2;
+    context.stroke();
+    context.restore();
+  }
+}
+
 export function renderGame(context, state) {
   context.clearRect(0, 0, TABLE_WIDTH, TABLE_HEIGHT);
   drawTable(context);
+  drawLevelGeometry(context, state);
   const cueBall = state.balls.find((ball) => ball.number === 0);
   const ballsMoving = state.balls.some((ball) => Math.hypot(ball.vx, ball.vy) >= BALL_STOP_SPEED);
   if (cueBall && state.aim && state.shot && !ballsMoving) {

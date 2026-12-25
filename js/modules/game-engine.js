@@ -18,7 +18,8 @@ const SHOT_STATUS_MESSAGES = Object.freeze({
   "cue-pocketed": "Cue ball pocketed — waiting for balls to stop",
   "cue-respotted": "Cue ball respotted — ready for shot",
   "no-target": "No target contact",
-  "no-bank": "Target hit — bank first for points"
+  "no-bank": "Target hit — bank first for points",
+  "time-up": "Time expired"
 });
 
 function updateScoreHud(state, elements) {
@@ -26,7 +27,8 @@ function updateScoreHud(state, elements) {
     elements.levelTitle.textContent = `Level ${state.level.id}: ${state.level.title}`;
   }
   if (elements.levelEnvironment) {
-    elements.levelEnvironment.textContent = `${state.level.roomName} · Low hazard · ${state.level.hazardCount} hazards`;
+    const hazardLabel = state.level.hazardCount === 0 ? "Low hazard" : "Moving hazards";
+    elements.levelEnvironment.textContent = `${state.level.roomName} · ${hazardLabel} · ${state.level.hazardCount} hazards`;
   }
   if (elements.challengeProgress) {
     elements.challengeProgress.textContent = state.completedChallenges >= state.level.challenges.length
@@ -37,7 +39,7 @@ function updateScoreHud(state, elements) {
     const challenge = state.level.challenges[state.completedChallenges];
     elements.challengeObjective.textContent = challenge
       ? `${challenge.title}: ${challenge.objective}`
-      : "All Level 1 bank-shot challenges are complete.";
+      : `All Level ${state.level.id} bank-shot challenges are complete.`;
   }
   if (elements.remainingBalls) {
     const count = state.remainingObjectBalls;
@@ -56,6 +58,44 @@ function updateScoreHud(state, elements) {
     }
     elements.shotStatus.textContent = message;
     elements.shotStatus.dataset.result = state.shot.result;
+  }
+  if (elements.timerValue) {
+    const total = Math.max(0, Math.ceil(state.timeRemainingSeconds));
+    const minutes = Math.floor(total / 60);
+    const seconds = total % 60;
+    elements.timerValue.textContent = `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
+  }
+  if (elements.difficultyValue) {
+    elements.difficultyValue.textContent = state.difficulty.label;
+  }
+  if (elements.matchStatusText) {
+    elements.matchStatusText.textContent = state.status === "win"
+      ? "Level complete"
+      : state.status === "lose"
+        ? "Round failed"
+        : "Level in progress";
+  }
+  if (elements.outcomePanel) {
+    const showOutcome = state.status === "win" || state.status === "lose";
+    elements.outcomePanel.hidden = !showOutcome;
+    if (showOutcome && elements.outcomeEyebrow) {
+      elements.outcomeEyebrow.textContent = state.status === "win" ? "ROUND COMPLETE" : "ROUND FAILED";
+    }
+    if (showOutcome && elements.outcomeTitle) {
+      elements.outcomeTitle.textContent = state.status === "win"
+        ? `Level ${state.level.id} complete`
+        : "Time is up";
+    }
+    if (showOutcome && elements.outcomeDescription) {
+      elements.outcomeDescription.textContent = state.status === "win"
+        ? `You cleared all ${state.level.challenges.length} bank-shot challenges.`
+        : "The timer reached zero. Restart and try a different shot.";
+    }
+    if (showOutcome && elements.outcomeNext) {
+      const hasNextLevel = state.status === "win" && state.level.id < 2;
+      elements.outcomeNext.hidden = !hasNextLevel;
+      elements.outcomeNext.textContent = "Next level";
+    }
   }
 }
 
@@ -87,7 +127,12 @@ export function initializeGame(canvas, controlElements = {}) {
     throw new Error("A 2D canvas context is not available");
   }
 
-  const state = createInitialGameState();
+  const params = new URLSearchParams(window.location.search);
+  const levelId = Number(params.get("level")) === 2 ? 2 : 1;
+  const difficultyId = ["easy", "normal", "hard"].includes(params.get("difficulty"))
+    ? params.get("difficulty")
+    : "normal";
+  const state = createInitialGameState(levelId, difficultyId);
   const controls = attachAimControls(canvas, state, controlElements);
   let animationFrameId = 0;
   let lastFrameTime = null;

@@ -41,4 +41,12 @@ collisions, mouse aiming with bank-shot guides, adjustable-power shots, and
 bank-shot scoring. The cue ball scores 10 points once per shot when it contacts
 an object ball after hitting a cushion. Balls entering pockets are removed;
 the HUD tracks remaining object balls, and a pocketed cue ball respots after
-the table settles. Full 8-ball rules are not implemented yet.
+the table settles.
+
+Level 1, “Practice Room,” is implemented with three sequential, beginner-friendly
+bank-shot challenges: top rail to Ball 1, right rail to Ball 2, and bottom rail
+to Ball 3. The cue ball starts at (300, 300), and the three target balls start
+at (500, 150), (800, 300), and (600, 450). The level has zero hazards. The HUD
+shows the level environment and current challenge objective, and a dismissible
+aiming tutorial explains pointer aiming, power adjustment, and shooting. Full
+8-ball match rules and later levels are not implemented yet.

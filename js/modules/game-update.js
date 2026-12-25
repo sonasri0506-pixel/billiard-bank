@@ -13,8 +13,73 @@ import {
   RAIL_RESTITUTION,
   RAIL_TANGENTIAL_RETENTION
 } from "./game-constants.js";
-import { LEVEL_ONE } from "./game-levels.js";
 import { createCueBall } from "./game-state.js";
+
+function getMovingObstacles(state) {
+  if (!state.level.obstacles) {
+    return [];
+  }
+  return state.level.obstacles.map((obstacle) => {
+    const offset = Math.sin(state.elapsedSeconds * obstacle.speed / 40 + obstacle.phase)
+      * obstacle.distance;
+    return {
+      ...obstacle,
+      x: obstacle.x + (obstacle.axis === "x" ? offset : 0),
+      y: obstacle.y + (obstacle.axis === "y" ? offset : 0)
+    };
+  });
+}
+
+function constrainBallFromObstacles(ball, state) {
+  for (const barrier of state.level.barriers || []) {
+    const nearestX = Math.max(barrier.x, Math.min(ball.x, barrier.x + barrier.width));
+    const nearestY = Math.max(barrier.y, Math.min(ball.y, barrier.y + barrier.height));
+    const dx = ball.x - nearestX;
+    const dy = ball.y - nearestY;
+    const distanceSquared = dx * dx + dy * dy;
+    if (distanceSquared >= (ball.radius + 2) * (ball.radius + 2)) {
+      continue;
+    }
+    if (distanceSquared === 0) {
+      ball.x = ball.x < barrier.x + barrier.width / 2
+        ? barrier.x - ball.radius
+        : barrier.x + barrier.width + ball.radius;
+      ball.vx = -ball.vx * RAIL_RESTITUTION;
+    } else {
+      const distance = Math.sqrt(distanceSquared);
+      const nx = dx / distance;
+      const ny = dy / distance;
+      const overlap = ball.radius + 2 - distance;
+      ball.x += nx * overlap;
+      ball.y += ny * overlap;
+      const normalVelocity = ball.vx * nx + ball.vy * ny;
+      if (normalVelocity < 0) {
+        ball.vx -= (1 + RAIL_RESTITUTION) * normalVelocity * nx;
+        ball.vy -= (1 + RAIL_RESTITUTION) * normalVelocity * ny;
+      }
+    }
+  }
+
+  for (const obstacle of getMovingObstacles(state)) {
+    const dx = ball.x - obstacle.x;
+    const dy = ball.y - obstacle.y;
+    const distance = Math.hypot(dx, dy);
+    const minimumDistance = ball.radius + obstacle.radius;
+    if (distance >= minimumDistance) {
+      continue;
+    }
+    const nx = distance === 0 ? 1 : dx / distance;
+    const ny = distance === 0 ? 0 : dy / distance;
+    const overlap = minimumDistance - distance;
+    ball.x += nx * overlap;
+    ball.y += ny * overlap;
+    const normalVelocity = ball.vx * nx + ball.vy * ny;
+    if (normalVelocity < 0) {
+      ball.vx -= (1 + RAIL_RESTITUTION) * normalVelocity * nx;
+      ball.vy -= (1 + RAIL_RESTITUTION) * normalVelocity * ny;
+    }
+  }
+}
 
 function applyRollingFriction(ball, deltaSeconds) {
   const speed = Math.hypot(ball.vx, ball.vy);
@@ -142,13 +207,15 @@ function moveBetweenCushions(ball, bounds, deltaSeconds, onCushionContact, onPoc
     const hitHorizontalCushion = timeToY <= impactTime + 1e-10;
     if (hitVerticalCushion) {
       ball.x = ball.vx > 0 ? bounds.right : bounds.left;
+      const rail = ball.vx > 0 ? "right" : "left";
       reflectFromVerticalCushion(ball);
-      onCushionContact(ball);
+      onCushionContact(ball, rail);
     }
     if (hitHorizontalCushion) {
       ball.y = ball.vy > 0 ? bounds.bottom : bounds.top;
+      const rail = ball.vy > 0 ? "bottom" : "top";
       reflectFromHorizontalCushion(ball);
-      onCushionContact(ball);
+      onCushionContact(ball, rail);
     }
 
     if (impactTime === 0 && !hitVerticalCushion && !hitHorizontalCushion) {
@@ -223,7 +290,7 @@ function registerTargetContact(state, first, second) {
     state.shot.targetBallNumber = targetBall.number;
   }
   const challenge = state.level.challenges[state.completedChallenges];
-  if (state.shot.cushionContacts === 0 || state.shot.successful
+  if (!state.shot.cushionRails.includes(challenge?.requiredRail) || state.shot.successful
     || !challenge || targetBall.number !== challenge.targetBallNumber) {
     return;
   }
@@ -234,6 +301,7 @@ function registerTargetContact(state, first, second) {
   state.score.player += BANK_SHOT_POINTS;
   state.completedChallenges += 1;
   if (state.completedChallenges === state.level.challenges.length) {
+    state.status = "win";
     state.shot.result = "level-complete";
   }
 }
@@ -268,8 +336,8 @@ function findCueRespawnPosition(state, cueBall) {
           continue;
         }
         const candidate = {
-          x: LEVEL_ONE.cueBall.x + offsetX * spacing,
-          y: LEVEL_ONE.cueBall.y + offsetY * spacing
+          x: state.level.cueBall.x + offsetX * spacing,
+          y: state.level.cueBall.y + offsetY * spacing
         };
         if (candidate.x < state.bounds.left || candidate.x > state.bounds.right
           || candidate.y < state.bounds.top || candidate.y > state.bounds.bottom) {
@@ -313,9 +381,27 @@ export function updateGameState(state, deltaSeconds) {
   }
 
   state.elapsedSeconds += deltaSeconds;
-  const onCushionContact = (ball) => {
+  if (state.status === "playing") {
+    state.timeRemainingSeconds = Math.max(0, state.timeRemainingSeconds - deltaSeconds);
+    if (state.timeRemainingSeconds <= 0) {
+      state.timeRemainingSeconds = 0;
+      state.status = "lose";
+      state.shot.result = "time-up";
+      for (const ball of state.balls) {
+        ball.vx = 0;
+        ball.vy = 0;
+      }
+    }
+  }
+  if (state.status !== "playing") {
+    return;
+  }
+  const onCushionContact = (ball, rail) => {
     if (ball.number === 0 && state.shot.active) {
       state.shot.cushionContacts += 1;
+      if (!state.shot.cushionRails.includes(rail)) {
+        state.shot.cushionRails.push(rail);
+      }
     }
   };
   const pocketedBalls = new Set();
@@ -328,6 +414,7 @@ export function updateGameState(state, deltaSeconds) {
   };
   for (const ball of state.balls) {
     updateBallMotion(ball, state.bounds, deltaSeconds, onCushionContact, onPocketed);
+    constrainBallFromObstacles(ball, state);
   }
   if (pocketedBalls.size > 0) {
     state.balls = state.balls.filter((ball) => !pocketedBalls.has(ball));
@@ -343,7 +430,8 @@ export function updateGameState(state, deltaSeconds) {
 }
 
 export function shootCueBall(state) {
-  if (state.completedChallenges >= state.level.challenges.length) {
+  if (state.status !== "playing"
+    || state.completedChallenges >= state.level.challenges.length) {
     return false;
   }
   const cueBall = state.balls.find((ball) => ball.number === 0);
@@ -370,6 +458,7 @@ export function shootCueBall(state) {
   state.shot.lastPower = state.shot.power;
   state.shot.active = true;
   state.shot.cushionContacts = 0;
+  state.shot.cushionRails = [];
   state.shot.targetBallNumber = null;
   state.shot.scoredTargetBallNumber = null;
   state.shot.successful = false;

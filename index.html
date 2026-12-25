@@ -19,7 +19,7 @@
         <span class="eyebrow">PRIVATE TABLE</span>
         <span class="table-number">TABLE 01</span>
       </div>
-      <button class="icon-button" type="button" disabled aria-label="Settings coming soon" title="Coming soon">
+      <button class="icon-button" id="menu-button" type="button" aria-label="Open level menu" title="Level menu">
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Z"></path>
           <path d="m19.4 15 .1.1a1.7 1.7 0 0 1-2.4 2.4l-.1-.1a1.7 1.7 0 0 0-2.9 1.2v.2a1.7 1.7 0 0 1-3.4 0v-.2a1.7 1.7 0 0 0-2.9-1.2l-.1.1a1.7 1.7 0 0 1-2.4-2.4l.1-.1a1.7 1.7 0 0 0-1.2-2.9H4a1.7 1.7 0 0 1 0-3.4h.2a1.7 1.7 0 0 0 1.2-2.9l-.1-.1a1.7 1.7 0 0 1 2.4-2.4l.1.1a1.7 1.7 0 0 0 2.9-1.2V2a1.7 1.7 0 0 1 3.4 0v.2a1.7 1.7 0 0 0 2.9 1.2l.1-.1a1.7 1.7 0 0 1 2.4 2.4l-.1.1a1.7 1.7 0 0 0 1.2 2.9h.2a1.7 1.7 0 0 1 0 3.4h-.2a1.7 1.7 0 0 0-1.2 2.9Z"></path>
@@ -30,14 +30,82 @@
     <main class="game-screen" id="game-screen">
       <section class="match-heading" aria-labelledby="match-title">
         <div>
-          <p class="eyebrow">THE BREAK ROOM</p>
-          <h1 id="match-title">8-Ball <span class="mode-tag">CASUAL</span></h1>
+          <p class="eyebrow" id="level-environment">THE BREAK ROOM · LOW HAZARD · 0 HAZARDS</p>
+          <h1 id="match-title"><span id="level-title">Level 1: Practice Room</span> <span class="mode-tag">CASUAL</span></h1>
         </div>
         <div class="match-status">
           <span class="status-dot" aria-hidden="true"></span>
-          <span>Waiting for players</span>
+          <span id="match-status-text">Level in progress</span>
         </div>
       </section>
+
+      <section class="run-hud" aria-label="Round status">
+        <div class="timer-card">
+          <span class="eyebrow">TIME REMAINING</span>
+          <strong id="timer-value">01:00</strong>
+        </div>
+        <div class="timer-card timer-card--difficulty">
+          <span class="eyebrow">DIFFICULTY</span>
+          <strong id="difficulty-value">Normal</strong>
+        </div>
+      </section>
+
+      <section class="game-menu" id="game-menu" hidden aria-label="Level selection menu">
+        <div class="game-menu__heading">
+          <div>
+            <span class="eyebrow">GAME MENU</span>
+            <h2>Choose a level</h2>
+          </div>
+          <button class="tutorial-dismiss" id="menu-close" type="button">Close</button>
+        </div>
+        <div class="menu-options">
+          <label>
+            <span>Level</span>
+            <select id="level-select">
+              <option value="1">Level 1: Practice Room</option>
+              <option value="2">Level 2: Crosswind Gallery</option>
+            </select>
+          </label>
+          <label>
+            <span>Difficulty</span>
+            <select id="difficulty-select">
+              <option value="easy">Easy · 90 seconds</option>
+              <option value="normal" selected>Normal · 60 seconds</option>
+              <option value="hard">Hard · 45 seconds</option>
+            </select>
+          </label>
+        </div>
+        <button class="control-button control-button--primary" id="start-level-button" type="button">Start level</button>
+      </section>
+
+      <section class="outcome-panel" id="outcome-panel" hidden aria-live="assertive" aria-label="Round result">
+        <span class="eyebrow" id="outcome-eyebrow">ROUND COMPLETE</span>
+        <h2 id="outcome-title">Level complete</h2>
+        <p id="outcome-description">You cleared every challenge.</p>
+        <div class="outcome-actions">
+          <button class="control-button" id="outcome-restart" type="button">Restart</button>
+          <button class="control-button control-button--primary" id="outcome-next" type="button">Next level</button>
+        </div>
+      </section>
+
+      <section class="challenge-panel" aria-label="Level 1 challenge">
+        <div class="challenge-progress" id="challenge-progress" aria-live="polite">Challenge 1/3</div>
+        <p class="challenge-objective" id="challenge-objective">
+          Top-rail warm-up: Bank off the top rail, then hit Ball 1.
+        </p>
+      </section>
+
+      <aside class="aiming-tutorial" id="aiming-tutorial" aria-label="Aiming tutorial">
+        <div class="tutorial-heading">
+          <span class="eyebrow">QUICK AIMING GUIDE</span>
+          <button class="tutorial-dismiss" id="tutorial-dismiss" type="button" aria-label="Dismiss aiming tutorial">Got it</button>
+        </div>
+        <ol class="tutorial-steps">
+          <li><strong>Move</strong> your pointer toward the shot you want.</li>
+          <li><strong>Adjust</strong> the shot-power slider.</li>
+          <li><strong>Shoot</strong> using the button or by clicking the table.</li>
+        </ol>
+      </aside>
 
       <section class="scoreboard" aria-label="Match HUD">
         <article class="player-card player-card--you">
@@ -75,7 +143,7 @@
         <div class="section-heading">
           <h2 id="table-heading">Game table</h2>
           <div class="table-indicators">
-            <span class="table-state" id="remaining-balls" aria-live="polite">15 object balls remaining</span>
+            <span class="table-state" id="remaining-balls" aria-live="polite">3 object balls remaining</span>
             <span class="table-state" id="shot-status" role="status" aria-live="polite">Ready for shot</span>
           </div>
         </div>
@@ -119,7 +187,7 @@
         </div>
         <div class="control-group" aria-label="Gameplay controls">
           <button class="control-button" type="button" disabled title="Coming soon">Undo</button>
-          <button class="control-button" type="button" disabled title="Coming soon">Reset</button>
+          <button class="control-button" id="reset-button" type="button">Reset</button>
           <button class="control-button control-button--primary" id="shoot-button" type="button">Shoot</button>
         </div>
       </section>
